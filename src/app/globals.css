@@ -1,0 +1,43 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #fdfdfc;
+  --foreground: #1c252e;
+  --paper-cream: #faf8f5;
+  --brand-navy: #1b3c56;
+  --brand-navy-light: #2a6797;
+  --border-subtle: #e2e8f0;
+}
+
+body {
+  color: var(--foreground);
+  background-color: var(--background);
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Headings use serif typography for academic distinction */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-serif), Georgia, Cambria, "Times New Roman", serif;
+  letter-spacing: -0.015em;
+}
+
+/* Accessible focus ring */
+:focus-visible {
+  outline: 2px solid #2a6797;
+  outline-offset: 2px;
+}
+
+/* Print optimizations for scholarly citation and reading */
+@media print {
+  header, footer, nav, button {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+}

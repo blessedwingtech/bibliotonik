@@ -1,0 +1,32 @@
+# Caddy configuration for BiblioTonik
+{
+    email admin@bibliotonik.org
+}
+
+{$APP_DOMAIN:localhost} {
+    encode zstd gzip
+
+    # Security Headers
+    header {
+        # Strict-Transport-Security (1 year)
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        # Prevent MIME type sniffing
+        X-Content-Type-Options "nosniff"
+        # Clickjacking defense (SAMEORIGIN allows embedded reader if needed)
+        X-Frame-Options "SAMEORIGIN"
+        # Referrer policy
+        Referrer-Policy "strict-origin-when-cross-origin"
+        # Permissions policy
+        Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+        # Content Security Policy (allows self, scripts, styles, fonts, images)
+        Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https:; worker-src 'self' blob:;"
+    }
+
+    # Reverse proxy to Next.js app
+    reverse_proxy app:3000 {
+        header_up Host {upstream_hostport}
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+}

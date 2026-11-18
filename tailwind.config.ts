@@ -1,0 +1,57 @@
+import type { Config } from "tailwindcss";
+
+const config: Config = {
+  content: [
+    "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
+    "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
+    "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
+  ],
+  theme: {
+    extend: {
+      colors: {
+        brand: {
+          50: "#f0f5fa",
+          100: "#e1ecf5",
+          200: "#c3daeb",
+          300: "#95bfdc",
+          400: "#609ecb",
+          500: "#3b82b6",
+          600: "#2a6797",
+          700: "#22537b",
+          800: "#1e4666",
+          900: "#1b3c56",
+          950: "#102538",
+        },
+        paper: {
+          50: "#faf9f7",
+          100: "#f5f3ef",
+          200: "#eae6de",
+          300: "#d9d2c4",
+          400: "#c4baa6",
+          500: "#a99c85",
+        },
+      },
+      fontFamily: {
+        serif: ["Merriweather", "Georgia", "Cambria", "Times New Roman", "serif"],
+        sans: [
+          "Inter",
+          "-apple-system",
+          "BlinkMacSystemFont",
+          "Segoe UI",
+          "Roboto",
+          "sans-serif",
+        ],
+        mono: [
+          "JetBrains Mono",
+          "ui-monospace",
+          "SFMono-Regular",
+          "Menlo",
+          "monospace",
+        ],
+      },
+    },
+  },
+  plugins: [],
+};
+
+export default config;

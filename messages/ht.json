@@ -1,0 +1,38 @@
+{
+  "common": {
+    "appName": "BiblioTonik",
+    "tagline": "Depo nimerik endepandan pou prezève ak pataje konesans",
+    "search": "Chèche",
+    "searchPlaceholder": "Chèche yon tèz, yon liv, yon atik, yon otè...",
+    "cancel": "Anile",
+    "save": "Anrejistre",
+    "submit": "Soumèt",
+    "delete": "Efase",
+    "edit": "Modifye",
+    "back": "Retounen",
+    "download": "Telechaje",
+    "view": "Li sou entènèt",
+    "cite": "Site dokiman sa a",
+    "share": "Pataje",
+    "report": "Siyale",
+    "filter": "Filtre",
+    "sort": "Triye pa",
+    "loading": "Ap chaje...",
+    "error": "Gen yon erè ki pase",
+    "success": "Operasyon an reyisi"
+  },
+  "nav": {
+    "home": "Akèy",
+    "explore": "Eksplore",
+    "disciplines": "Disiplin yo",
+    "institutions": "Enstitisyon yo",
+    "deposit": "Depoze yon dokiman",
+    "support": "Soutni pwojè a",
+    "transparency": "Transparans",
+    "login": "Koneksyon",
+    "register": "Enskripsyon",
+    "dashboard": "Espas mwen",
+    "admin": "Administrasyon",
+    "logout": "Dekonekte"
+  }
+}

@@ -1,0 +1,120 @@
+version: "3.8"
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: bibliotonik-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+  app:
+    build:
+      context: .
+      dockerfile: docker/app.Dockerfile
+    container_name: bibliotonik-app
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+      AUTH_SECRET: ${AUTH_SECRET}
+      AUTH_URL: ${AUTH_URL}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      STORAGE_MODE: ${STORAGE_MODE:-dual}
+      LOCAL_STORAGE_PATH: /var/bibliotonik/storage
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY}
+      R2_BUCKET_NAME: ${R2_BUCKET_NAME}
+      R2_PUBLIC_URL: ${R2_PUBLIC_URL}
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT}
+      SMTP_SECURE: ${SMTP_SECURE}
+      SMTP_USER: ${SMTP_USER}
+      SMTP_PASS: ${SMTP_PASS}
+      SMTP_FROM: ${SMTP_FROM}
+      SMTP_FALLBACK_HOST: ${SMTP_FALLBACK_HOST}
+      SMTP_FALLBACK_PORT: ${SMTP_FALLBACK_PORT}
+      SMTP_FALLBACK_SECURE: ${SMTP_FALLBACK_SECURE}
+      SMTP_FALLBACK_USER: ${SMTP_FALLBACK_USER}
+      SMTP_FALLBACK_PASS: ${SMTP_FALLBACK_PASS}
+      CLAMAV_HOST: clamav
+      CLAMAV_PORT: 3310
+      CLAMAV_ENABLED: "true"
+      NEXT_PUBLIC_PAY_HUB_URL: ${NEXT_PUBLIC_PAY_HUB_URL:-https://pay.bittonik.com}
+    volumes:
+      - vps_storage_data:/var/bibliotonik/storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+      clamav:
+        condition: service_started
+
+  worker:
+    build:
+      context: .
+      dockerfile: docker/worker.Dockerfile
+    container_name: bibliotonik-worker
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+      STORAGE_MODE: ${STORAGE_MODE:-dual}
+      LOCAL_STORAGE_PATH: /var/bibliotonik/storage
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY}
+      R2_BUCKET_NAME: ${R2_BUCKET_NAME}
+      CLAMAV_HOST: clamav
+      CLAMAV_PORT: 3310
+      CLAMAV_ENABLED: "true"
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-2}
+      OCR_DEFAULT_LANG: fra
+      OCR_FALLBACK_LANGS: eng,hat
+    volumes:
+      - vps_storage_data:/var/bibliotonik/storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+      clamav:
+        condition: service_started
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: bibliotonik-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-bibliotonik_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bibliotonik_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-bibliotonik}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init-extensions.sql:/docker-entrypoint-initdb.d/init-extensions.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-bibliotonik_user} -d ${POSTGRES_DB:-bibliotonik}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  clamav:
+    image: clamav/clamav:1.4
+    container_name: bibliotonik-clamav
+    restart: unless-stopped
+    volumes:
+      - clamav_data:/var/lib/clamav
+
+volumes:
+  caddy_data:
+  caddy_config:
+  postgres_data:
+  vps_storage_data:
+  clamav_data:

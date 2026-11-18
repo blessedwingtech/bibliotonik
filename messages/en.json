@@ -1,0 +1,38 @@
+{
+  "common": {
+    "appName": "BiblioTonik",
+    "tagline": "Independent open digital repository for knowledge preservation and dissemination",
+    "search": "Search",
+    "searchPlaceholder": "Search for a thesis, book, article, author...",
+    "cancel": "Cancel",
+    "save": "Save",
+    "submit": "Submit",
+    "delete": "Delete",
+    "edit": "Edit",
+    "back": "Back",
+    "download": "Download",
+    "view": "Read online",
+    "cite": "Cite this document",
+    "share": "Share",
+    "report": "Report",
+    "filter": "Filter",
+    "sort": "Sort by",
+    "loading": "Loading...",
+    "error": "An error occurred",
+    "success": "Operation successful"
+  },
+  "nav": {
+    "home": "Home",
+    "explore": "Explore",
+    "disciplines": "Disciplines",
+    "institutions": "Institutions",
+    "deposit": "Deposit document",
+    "support": "Support project",
+    "transparency": "Transparency",
+    "login": "Sign in",
+    "register": "Sign up",
+    "dashboard": "Dashboard",
+    "admin": "Admin",
+    "logout": "Sign out"
+  }
+}

@@ -1,0 +1,350 @@
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [pg_trgm, unaccent]
+}
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+enum Role {
+  AUTHOR
+  MODERATOR
+  ADMIN
+}
+
+enum DocumentType {
+  THESIS_DISSERTATION // Thèses et mémoires
+  BOOK_ESSAY          // Livres et essais
+  HISTORICAL_ARCHIVE  // Archives historiques et patrimoine
+  REPORT_STUDY        // Rapports et études
+  ARTICLE_PAPER       // Articles et communications
+  OTHER_INTELLECTUAL  // Autres œuvres
+}
+
+enum AccessLevel {
+  OPEN_ACCESS          // Accès libre (lecture + téléchargement)
+  ONLINE_READING_ONLY  // Lecture en ligne seule
+  PREVIEW_ONLY         // Aperçu (pages restreintes)
+  METADATA_ONLY_EMBARGO// Notice seule / embargo
+}
+
+enum LicenseCode {
+  CC_BY
+  CC_BY_SA
+  CC_BY_NC
+  CC_BY_NC_SA
+  CC_BY_ND
+  CC_BY_NC_ND
+  CC0
+  PUBLIC_DOMAIN_MARK
+  ALL_RIGHTS_RESERVED
+}
+
+enum DocumentStatus {
+  DRAFT
+  PENDING_REVIEW
+  PUBLISHED
+  FLAGGED        // Signalé
+  WITHDRAWN      // Retiré (notice conservée)
+}
+
+enum FileRole {
+  MASTER          // Fichier maître original intact
+  ARCHIVE_PDFA    // Version de conservation (PDF/A + OCR)
+  READING         // Version de lecture (150 DPI)
+  MOBILE          // Version mobile allégée (72-96 DPI)
+  COVER_SM        // Miniature de couverture (WebP)
+  COVER_LG        // Grande couverture (WebP)
+  OCR_TEXT        // Fichier texte extrait pour recherche
+}
+
+enum StorageBackend {
+  CLOUDFLARE_R2
+  VPS_LOCAL
+}
+
+enum JobStatus {
+  QUEUED
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum ReportReason {
+  COPYRIGHT_INFRINGEMENT
+  PRIVACY_VIOLATION
+  DEFAMATION_ILLEGAL
+  SPAM_MISLEADING
+  OTHER
+}
+
+enum ReportStatus {
+  PENDING
+  INVESTIGATING
+  RESOLVED_MAINTAINED
+  RESOLVED_WITHDRAWN
+  DISMISSED
+}
+
+model User {
+  id                    String        @id @default(cuid())
+  email                 String        @unique
+  emailVerified         DateTime?
+  hashedPassword        String?       // Nullable pour les connexions Google
+  name                  String
+  role                  Role          @default(AUTHOR)
+  institution           String?
+  discipline            String?
+  biography             String?       @db.Text
+  orcid                 String?
+  avatarUrl             String?
+  firstDepositApproved  Boolean       @default(true) // Par défaut direct, réglable
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  accounts              Account[]
+  sessions              Session[]
+  documents             Document[]    @relation("UserDocuments")
+  reportsFiled          Report[]      @relation("ReportsFiled")
+  moderatedReports      Report[]      @relation("ModeratedReports")
+  auditLogs             AuditLog[]
+
+  @@index([email])
+  @@index([role])
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Document {
+  id                      String          @id @default(cuid())
+  slug                    String          @unique
+  permanentIdentifier     String          @unique // ex: "btk-2026-x9z4"
+  type                    DocumentType
+  title                   String          @db.VarChar(500)
+  abstract                String          @db.Text
+  language                String          @default("fr") // fr, ht, en, es...
+  publicationYear         Int
+  accessLevel             AccessLevel     @default(OPEN_ACCESS)
+  license                 LicenseCode     @default(CC_BY)
+  embargoEndDate          DateTime?
+  previewPageCount        Int?            @default(5)
+  openForExternalReview   Boolean         @default(false)
+  status                  DocumentStatus  @default(DRAFT)
+  withdrawnReason         String?         @db.Text
+
+  // Métadonnées académiques & institutionnelles
+  institutionId           String?
+  institutionName         String?         // Dénomination libre ou liée
+  defenseInstitution     String?         // Pour thèses et mémoires
+  hasInstitutionApproval  Boolean         @default(false)
+  isThirdPartyDeposit     Boolean         @default(false)
+  thirdPartyStatement     String?         @db.Text
+  honorDeclarationAccepted Boolean        @default(false)
+
+  // Relations
+  ownerId                 String
+  owner                   User            @relation("UserDocuments", fields: [ownerId], references: [id])
+  institution             Institution?    @relation(fields: [institutionId], references: [id])
+  versions                DocumentVersion[]
+  contributors            Contributor[]
+  subjects                DocumentSubject[]
+  reports                 Report[]
+  stats                   DocumentDailyStat[]
+  externalReviews         ExternalReview[]
+
+  createdAt               DateTime        @default(now())
+  updatedAt               DateTime        @updatedAt
+
+  @@index([ownerId])
+  @@index([status])
+  @@index([type])
+  @@index([accessLevel])
+  @@index([publicationYear])
+}
+
+model DocumentVersion {
+  id             String         @id @default(cuid())
+  documentId     String
+  versionNumber  Int            @default(1)
+  changelog      String?        @db.Text
+  isCurrent      Boolean        @default(true)
+  document       Document       @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  files          FileAsset[]
+  processingJobs ProcessingJob[]
+  createdAt      DateTime       @default(now())
+
+  @@unique([documentId, versionNumber])
+  @@index([documentId])
+}
+
+model FileAsset {
+  id              String         @id @default(cuid())
+  versionId       String
+  role            FileRole
+  storageKey      String         // Chemin dans le bucket / dossier
+  storageBackend  StorageBackend @default(CLOUDFLARE_R2)
+  backupBackend   StorageBackend?@default(VPS_LOCAL)
+  sizeBytes       BigInt
+  mimeType        String
+  sha256          String         @db.VarChar(64)
+  pageCount       Int?
+  lastIntegrityCheck DateTime?
+  version         DocumentVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  createdAt       DateTime       @default(now())
+
+  @@index([versionId, role])
+  @@index([sha256])
+}
+
+model Contributor {
+  id          String    @id @default(cuid())
+  documentId  String
+  name        String
+  order       Int       @default(1)
+  role        String    @default("AUTHOR") // AUTHOR, ADVISOR, TRANSLATOR, EDITOR
+  orcid       String?
+  linkedUserId String?
+  document    Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId, order])
+}
+
+model Subject {
+  id        String            @id @default(cuid())
+  name      String            @unique
+  isDiscipline Boolean        @default(false)
+  documents DocumentSubject[]
+}
+
+model DocumentSubject {
+  documentId String
+  subjectId  String
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  subject    Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@id([documentId, subjectId])
+}
+
+model Institution {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  country   String     @default("HT")
+  rorId     String?    @unique
+  documents Document[]
+}
+
+model ProcessingJob {
+  id           String          @id @default(cuid())
+  versionId    String
+  step         String          // VIRUS_SCAN, OCR, GENERATE_DERIVATIVES, INDEX_SEARCH
+  status       JobStatus       @default(QUEUED)
+  errorMessage String?         @db.Text
+  retryCount   Int             @default(0)
+  durationMs   Int?
+  version      DocumentVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  @@index([versionId, status])
+}
+
+model Report {
+  id           String       @id @default(cuid())
+  documentId   String
+  reporterId   String?      // Nullable si signalement anonyme
+  reason       ReportReason
+  details      String       @db.Text
+  reporterEmail String?
+  status       ReportStatus @default(PENDING)
+  moderatorNote String?     @db.Text
+  resolvedById String?
+  resolvedAt   DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  document     Document     @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  reporter     User?        @relation("ReportsFiled", fields: [reporterId], references: [id])
+  resolvedBy   User?        @relation("ModeratedReports", fields: [resolvedById], references: [id])
+
+  @@index([documentId, status])
+}
+
+model DocumentDailyStat {
+  id            String   @id @default(cuid())
+  documentId    String
+  date          DateTime @db.Date
+  viewsCount    Int      @default(0)
+  readsCount    Int      @default(0)
+  downloadsCount Int     @default(0)
+  citationsCount Int     @default(0)
+  countryCode   String   @default("XX")
+  document      Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, date, countryCode])
+  @@index([documentId, date])
+}
+
+model ExternalReview {
+  id             String    @id @default(cuid())
+  documentId     String
+  organization   String
+  reviewerName   String?
+  reviewUrl      String
+  summary        String?   @db.Text
+  status         String    @default("INACTIVE") // Inactif en v1
+  createdAt      DateTime  @default(now())
+  document       Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String   // "DOCUMENT_CREATED", "DOCUMENT_WITHDRAWN", "STATUS_CHANGED", etc.
+  entityType String   // "DOCUMENT", "USER", "REPORT"
+  entityId   String
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+  actor      User?    @relation(fields: [actorId], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([actorId])
+}
