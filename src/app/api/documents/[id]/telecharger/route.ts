@@ -4,13 +4,13 @@ import { defaultStorage } from "@/lib/services/storage/storageProvider";
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: Promise<{ slug: string }> },
+  { params }: { params: Promise<{ id: string }> },
 ) {
-  const { slug } = await params;
+  const { id } = await params;
 
   const doc = await prisma.document.findFirst({
     where: {
-      OR: [{ slug }, { permanentIdentifier: slug }],
+      OR: [{ id }, { slug: id }, { permanentIdentifier: id }],
     },
     include: {
       versions: {
