@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
+import { DonationSection } from "@/components/payment/DonationSection";
 import {
   Heart,
   ShieldCheck,
@@ -38,6 +39,9 @@ export default function SoutenirPage() {
           Vos contributions garantissent la sauvegarde durable de travaux de recherche uniques.
         </p>
       </div>
+
+      {/* Interactive Pay-Hub Donation Section */}
+      <DonationSection />
 
       {/* Primary CTA Box */}
       <div className="bg-gradient-to-br from-primary-900 via-primary-800 to-slate-900 text-white rounded-2xl p-8 sm:p-10 shadow-lg text-center space-y-6">

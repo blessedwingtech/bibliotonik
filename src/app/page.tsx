@@ -14,6 +14,7 @@ import {
 import { t } from "@/lib/i18n";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
+import { AvisHubSection } from "@/components/reviews/AvisHubSection";
 
 export default function HomePage() {
   return (
@@ -228,6 +229,9 @@ export default function HomePage() {
           </Card>
         </div>
       </section>
+
+      {/* Avis-Hub Certified Reviews Section */}
+      <AvisHubSection />
 
       {/* Independent Notice & Support Banner */}
       <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
