@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { useSession } from "next-auth/react";
+import React, { useState, useEffect, useContext } from "react";
+import { SessionContext } from "next-auth/react";
 import { X, Star, CheckCircle, ShieldCheck, User } from "lucide-react";
 import { submitReview, AVIS_SITE_CODE } from "@/lib/avis-hub-client";
 import { Button } from "@/components/ui/Button";
@@ -21,7 +21,8 @@ const RATING_LABELS: Record<number, string> = {
 };
 
 export const AvisModal: React.FC<AvisModalProps> = ({ isOpen, onClose, onSuccess }) => {
-  const { data: session } = useSession();
+  const sessionContext = useContext(SessionContext);
+  const session = sessionContext?.data;
 
   const [rating, setRating] = useState<number>(5);
   const [hoverRating, setHoverRating] = useState<number | null>(null);
