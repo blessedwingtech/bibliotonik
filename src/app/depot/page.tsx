@@ -111,6 +111,32 @@ export default function DepositWizardPage() {
     }
   };
 
+  // Check if arriving from the mobile scanner with a prepared PDF
+  useEffect(() => {
+    try {
+      const scannedDataUrl = sessionStorage.getItem("btk_scanned_pdf");
+      const scannedName =
+        sessionStorage.getItem("btk_scanned_pdf_name") || "document_numerise.pdf";
+
+      if (scannedDataUrl) {
+        sessionStorage.removeItem("btk_scanned_pdf");
+        sessionStorage.removeItem("btk_scanned_pdf_name");
+
+        fetch(scannedDataUrl)
+          .then((res) => res.blob())
+          .then((blob) => {
+            const scannedFile = new File([blob], scannedName, {
+              type: "application/pdf",
+            });
+            handleFileChange(scannedFile);
+          })
+          .catch((err) => console.error("Erreur chargement PDF numérisé:", err));
+      }
+    } catch {
+      // In private browsing or storage quota edge cases
+    }
+  }, []);
+
   const handleFinalSubmit = async () => {
     if (!file) {
       setSubmitError("Veuillez joindre un fichier PDF valide.");

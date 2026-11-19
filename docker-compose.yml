@@ -1,30 +1,26 @@
 version: "3.8"
 
-services:
-  caddy:
-    image: caddy:2-alpine
-    container_name: bibliotonik-caddy
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
-    depends_on:
-      - app
+networks:
+  bibliotonik_net:
+    driver: bridge
 
+services:
+  # Internal Application Container (Next.js)
   app:
     build:
       context: .
       dockerfile: docker/app.Dockerfile
     container_name: bibliotonik-app
     restart: unless-stopped
+    networks:
+      - bibliotonik_net
+    ports:
+      # Configurable host port to avoid collision with other websites on the VPS (default: 3020)
+      - "${HOST_APP_PORT:-3020}:3000"
     environment:
       NODE_ENV: production
       PORT: 3000
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+      DATABASE_URL: postgresql://${POSTGRES_USER:-bibliotonik_user}:${POSTGRES_PASSWORD:-bibliotonik_secret}@postgres:5432/${POSTGRES_DB:-bibliotonik}?schema=public
       AUTH_SECRET: ${AUTH_SECRET}
       AUTH_URL: ${AUTH_URL}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
@@ -59,15 +55,18 @@ services:
       clamav:
         condition: service_started
 
+  # Worker container (OCRmyPDF, Tesseract, qpdf, ClamAV client, pg-boss)
   worker:
     build:
       context: .
       dockerfile: docker/worker.Dockerfile
     container_name: bibliotonik-worker
     restart: unless-stopped
+    networks:
+      - bibliotonik_net
     environment:
       NODE_ENV: production
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+      DATABASE_URL: postgresql://${POSTGRES_USER:-bibliotonik_user}:${POSTGRES_PASSWORD:-bibliotonik_secret}@postgres:5432/${POSTGRES_DB:-bibliotonik}?schema=public
       STORAGE_MODE: ${STORAGE_MODE:-dual}
       LOCAL_STORAGE_PATH: /var/bibliotonik/storage
       R2_ACCOUNT_ID: ${R2_ACCOUNT_ID}
@@ -88,10 +87,14 @@ services:
       clamav:
         condition: service_started
 
+  # Dedicated isolated PostgreSQL container (No host port exposed to prevent collision with VPS databases)
   postgres:
     image: postgres:16-alpine
     container_name: bibliotonik-postgres
     restart: unless-stopped
+    networks:
+      - bibliotonik_net
+    # No "ports" bound to host; reachable internally only via bibliotonik_net as postgres:5432
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-bibliotonik_user}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bibliotonik_secret}
@@ -105,16 +108,17 @@ services:
       timeout: 5s
       retries: 5
 
+  # Dedicated isolated ClamAV daemon (No host port exposed)
   clamav:
     image: clamav/clamav:1.4
     container_name: bibliotonik-clamav
     restart: unless-stopped
+    networks:
+      - bibliotonik_net
     volumes:
       - clamav_data:/var/lib/clamav
 
 volumes:
-  caddy_data:
-  caddy_config:
   postgres_data:
   vps_storage_data:
   clamav_data:

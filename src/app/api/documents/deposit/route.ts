@@ -9,6 +9,7 @@ import {
 import { checkForDuplicates } from "@/lib/services/duplicate/duplicateChecker";
 import { generatePermanentIdentifier } from "@/lib/identifiers";
 import { mailService } from "@/lib/services/mail/mailService";
+import { enqueueDocumentProcessing } from "@/lib/services/queue/jobQueue";
 import crypto from "crypto";
 
 function slugify(text: string): string {
@@ -262,7 +263,14 @@ export async function POST(req: NextRequest) {
         },
       });
 
-      return doc;
+      return { doc, versionId: version.id };
+    });
+
+    // Enqueue background processing job
+    await enqueueDocumentProcessing({
+      versionId: createdDoc.versionId,
+      documentId: createdDoc.doc.id,
+      permanentIdentifier,
     });
 
     // Send confirmation email
@@ -278,8 +286,8 @@ export async function POST(req: NextRequest) {
       {
         success: true,
         permanentIdentifier,
-        slug: createdDoc.slug,
-        status: createdDoc.status,
+        slug: createdDoc.doc.slug,
+        status: createdDoc.doc.status,
         message: "Document déposé et publié avec succès.",
       },
       { status: 201 },

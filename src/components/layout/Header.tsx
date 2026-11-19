@@ -56,6 +56,12 @@ export const Header: React.FC = () => {
               {t("nav.institutions")}
             </Link>
             <Link
+              href="/numerisation"
+              className="hover:text-brand-900 transition-colors flex items-center gap-1"
+            >
+              <span>Numériser</span>
+            </Link>
+            <Link
               href="/transparence"
               className="hover:text-brand-900 transition-colors"
             >
@@ -147,6 +153,13 @@ export const Header: React.FC = () => {
             className="block px-3 py-2 rounded text-base font-medium text-slate-800 hover:bg-slate-50"
           >
             {t("nav.institutions")}
+          </Link>
+          <Link
+            href="/numerisation"
+            onClick={() => setMobileMenuOpen(false)}
+            className="block px-3 py-2 rounded text-base font-medium text-slate-800 hover:bg-slate-50"
+          >
+            Numériser un document (Scanner mobile)
           </Link>
           <Link
             href="/transparence"

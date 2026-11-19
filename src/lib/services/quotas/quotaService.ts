@@ -94,3 +94,42 @@ export async function checkAuthorQuotas(
     payHubUrl: PAY_HUB_URL,
   };
 }
+
+export async function getUserQuotaUsage(userId: string) {
+  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  const weeklyDepositsCount = await prisma.document.count({
+    where: {
+      ownerId: userId,
+      createdAt: { gte: sevenDaysAgo },
+      status: { not: "DRAFT" },
+    },
+  });
+
+  const userFiles = await prisma.fileAsset.findMany({
+    where: {
+      version: {
+        document: {
+          ownerId: userId,
+        },
+      },
+    },
+    select: {
+      sizeBytes: true,
+    },
+  });
+
+  const totalBytes = userFiles.reduce((acc, f) => acc + f.sizeBytes, BigInt(0));
+  const usedMb = Number(totalBytes) / (1024 * 1024);
+  const maxMb = MAX_STORAGE_QUOTA_BYTES / (1024 * 1024);
+  const percentage = Math.min(100, Math.round((usedMb / maxMb) * 100));
+
+  return {
+    weeklyDepositsCount,
+    maxWeeklyDeposits: MAX_WEEKLY_DEPOSITS,
+    totalStorageBytes: totalBytes,
+    usedMb: parseFloat(usedMb.toFixed(2)),
+    maxMb,
+    percentage,
+    payHubUrl: PAY_HUB_URL,
+  };
+}

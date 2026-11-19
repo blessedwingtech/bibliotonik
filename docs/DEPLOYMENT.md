@@ -1,82 +1,151 @@
-# BiblioTonik — Deployment Guide
+# BiblioTonik — Guide de Déploiement en Production
 
-This guide details the complete production setup of BiblioTonik on a bare Ubuntu 22.04 / 24.04 LTS VPS.
+Ce guide détaille la procédure de déploiement en production de **BiblioTonik** sur un serveur virtuel dédié (VPS) Linux (Ubuntu 22.04 / 24.04 LTS) au sein de l'infrastructure **Blessed Wing Technology (BWT)**.
 
-## 1. Prerequisites
+---
 
-- A VPS with at least **2 vCPU, 4 GB RAM, 50 GB SSD storage** (Ubuntu 22.04 or 24.04 LTS).
-- A domain name pointing to the VPS public IP:
-  - `A` record: `bibliotonik.org` -> `[VPS_IP]`
-  - `CNAME` record: `www.bibliotonik.org` -> `bibliotonik.org`
-- Cloudflare R2 bucket created (e.g. `bibliotonik-files`) with S3 API credentials.
-- Mail server credentials (`mail.bittonik.com` with a Gmail fallback address).
+## 1. Prérequis & Architecture de Déploiement
 
-## 2. Server Provisioning
+- **Sous-domaine de production** : `https://biblio.bittonik.com`
+- **Domaine principal** : `bittonik.com` (héberge déjà d'autres services de production de BWT).
+- **Hub de contribution & Quotas** : `https://pay.bittonik.com`
+- **Dépôt GitHub officiel** : `https://github.com/blessedwingtech/bibliotonik.git`
+- **Ressources VPS minimales recommandées** :
+  - 2 vCPU, 4 Go RAM (dont 1 Go réservé pour ClamAV et Tesseract).
+  - 40 Go de stockage SSD / NVMe.
+  - Système d'exploitation : Ubuntu 22.04 LTS ou 24.04 LTS.
+
+---
+
+## 2. Vérification Multi-Tenant des Ports Disponibles
+
+Comme le VPS héberge déjà d'autres applications en ligne, vérifiez au préalable les ports actuellement occupés afin d'éviter tout conflit de liaison :
 
 ```bash
-# 1. Update system packages
-sudo apt update && sudo apt upgrade -y
-
-# 2. Install essential utilities and Docker
-sudo apt install -y curl git ufw fail2ban
-curl -fsSL https://get.docker.com -o get-docker.sh
-sudo sh get-docker.sh
-
-# 3. Add current user to docker group
-sudo usermod -aG docker $USER
-newgrp docker
-
-# 4. Configure firewall (UFW)
-sudo ufw default deny incoming
-sudo ufw default allow outgoing
-sudo ufw allow 22/tcp    # SSH
-sudo ufw allow 80/tcp    # HTTP (Caddy ACME)
-sudo ufw allow 443/tcp   # HTTPS
-sudo ufw enable
+# Vérifier les ports réseau déjà occupés sur l'hôte :
+sudo ss -tuln | grep -E ':(80|443|3000|3020|5432|3306)'
 ```
 
-## 3. Clone and Configure
+> **Garantie d'isolation BiblioTonik** :
+> Les conteneurs internes PostgreSQL et ClamAV daemon **ne lient aucun port sur l'hôte** (pas de conflit avec MySQL ou un autre Postgres préexistant).
+> L'application Next.js est exposée localement sur le port configurable `HOST_APP_PORT:-3020` (`127.0.0.1:3020`), prête à être relayée par le Nginx principal du serveur.
+
+---
+
+## 3. Installation et Configuration du Projet
 
 ```bash
-# Clone the repository
-git clone https://github.com/blessed-wing/bibliotonik.git /opt/bibliotonik
+# 1. Cloner le dépôt officiel BWT
+git clone https://github.com/blessedwingtech/bibliotonik.git /opt/bibliotonik
 cd /opt/bibliotonik
 
-# Create production environment file from template
+# 2. Configurer le fichier d'environnement de production
 cp .env.example .env
 nano .env
 ```
 
-Ensure the following variables are filled in `.env`:
-- `DATABASE_URL`: strong password for PostgreSQL.
-- `AUTH_SECRET`: generate with `openssl rand -hex 32`.
-- `AUTH_URL`: `https://bibliotonik.org`
-- `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`.
-- `SMTP_HOST`: `mail.bittonik.com`, port 587.
-- `SMTP_FALLBACK_USER`: your Gmail account with App Password.
-- `NEXT_PUBLIC_PAY_HUB_URL`: `https://pay.bittonik.com`
+Renseignez les variables requises dans `.env` :
 
-## 4. Launch Services
+```env
+NODE_ENV=production
+NEXT_PUBLIC_APP_URL=https://biblio.bittonik.com
+HOST_APP_PORT=3020
+
+# Clés de sécurité
+AUTH_SECRET="[Généré avec : openssl rand -hex 32]"
+AUTH_URL="https://biblio.bittonik.com"
+
+# Base de données PostgreSQL interne
+POSTGRES_USER=bibliotonik_user
+POSTGRES_PASSWORD="[Mot de passe robuste]"
+POSTGRES_DB=bibliotonik
+DATABASE_URL=postgresql://bibliotonik_user:[Mot de passe robuste]@postgres:5432/bibliotonik?schema=public
+
+# Serveur Mail BWT (Primaire avec fallback Gmail)
+SMTP_HOST=mail.bittonik.com
+SMTP_PORT=587
+SMTP_USER=contact@bittonik.com
+SMTP_PASS="[Mot de passe SMTP]"
+SMTP_FROM="BiblioTonik <contact@bittonik.com>"
+
+# Hub de contribution
+NEXT_PUBLIC_PAY_HUB_URL=https://pay.bittonik.com
+```
+
+---
+
+## 4. Démarrage des Services & Initialisation de la Base
 
 ```bash
-# Build and run containers in detached mode
+# 1. Construire et lancer la pile applicative (App, Worker, Postgres, ClamAV)
 docker compose up -d --build
 
-# Run database migrations
-docker compose exec app npx prisma migrate deploy
+# 2. Appliquer les migrations de schéma Prisma
+docker compose exec app npx prisma db push
 
-# Seed demonstration data if needed
+# 3. Ensemencer les 15 œuvres de référence haïtiennes et caribéennes
 docker compose exec app npx tsx prisma/seed.ts
+
+# 4. Vérifier la santé des conteneurs
+docker compose ps
 ```
 
-## 5. Verifying Deployment
+---
+
+## 5. Configuration Nginx Hôte (Reverse Proxy & SSL Let's Encrypt)
+
+Créez le bloc serveur virtuel Nginx sur la machine hôte :
+
+`/etc/nginx/sites-available/biblio.bittonik.com` :
+
+```nginx
+server {
+    listen 80;
+    server_name biblio.bittonik.com;
+
+    # Limite téléversement PDF 8 Mo (+ marge HTTP)
+    client_max_body_size 12M;
+
+    location / {
+        proxy_pass http://127.0.0.1:3020;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+Activez le site et générez le certificat SSL :
 
 ```bash
-# Check running containers
-docker compose ps
+sudo ln -s /etc/nginx/sites-available/biblio.bittonik.com /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
 
-# Inspect logs
-docker compose logs -f caddy
-docker compose logs -f app
-docker compose logs -f worker
+# Obtention du certificat SSL/TLS gratuit Let's Encrypt
+sudo certbot --nginx -d biblio.bittonik.com
 ```
+
+---
+
+## 6. Automatisation des Sauvegardes Quotidiennes Chiffrées (AES-256)
+
+1. Rendez les scripts exécutables :
+   ```bash
+   chmod +x /opt/bibliotonik/scripts/backup-db.sh
+   chmod +x /opt/bibliotonik/scripts/restore-db.sh
+   ```
+
+2. Ajoutez la tâche planifiée dans le Crontab root (`sudo crontab -e`) pour une exécution quotidienne à 02:00 UTC :
+   ```cron
+   BACKUP_ENCRYPTION_KEY="[VOTRE_CLE_AES_256_SECURE]"
+   0 2 * * * /opt/bibliotonik/scripts/backup-db.sh >> /var/log/bibliotonik-backup.log 2>&1
+   ```
+
+3. Procédure de restauration d'urgence :
+   ```bash
+   ./scripts/restore-db.sh /var/backups/bibliotonik/dump_bibliotonik_YYYYMMDD_HHMMSS.sql.gz.enc
+   ```

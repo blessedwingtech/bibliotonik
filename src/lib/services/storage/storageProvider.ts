@@ -44,10 +44,7 @@ export class LocalStorageProvider implements IStorageProvider {
     await fs.mkdir(dir, { recursive: true });
   }
 
-  public async putObject({
-    storageKey,
-    buffer,
-  }: UploadOptions): Promise<{
+  public async putObject({ storageKey, buffer }: UploadOptions): Promise<{
     storageKey: string;
     sha256: string;
     sizeBytes: number;

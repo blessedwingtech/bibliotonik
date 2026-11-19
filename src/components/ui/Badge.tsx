@@ -2,7 +2,7 @@ import React from "react";
 import clsx from "clsx";
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
-  variant?: "default" | "success" | "warning" | "neutral";
+  variant?: "default" | "success" | "warning" | "neutral" | "danger" | "outline";
 }
 
 export const Badge: React.FC<BadgeProps> = ({
@@ -21,6 +21,8 @@ export const Badge: React.FC<BadgeProps> = ({
             variant === "success",
           "bg-amber-50 text-amber-900 border-amber-200": variant === "warning",
           "bg-slate-50 text-slate-700 border-slate-200": variant === "neutral",
+          "bg-red-50 text-red-800 border-red-200": variant === "danger",
+          "bg-transparent text-slate-700 border-slate-300": variant === "outline",
         },
         className,
       )}

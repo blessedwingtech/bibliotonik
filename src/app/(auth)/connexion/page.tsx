@@ -49,7 +49,9 @@ function LoginForm() {
         <div className="w-10 h-10 rounded bg-brand-900 text-white font-serif text-xl font-bold flex items-center justify-center mx-auto">
           B
         </div>
-        <h1 className="text-2xl font-serif font-bold text-slate-900">Connexion à BiblioTonik</h1>
+        <h1 className="text-2xl font-serif font-bold text-slate-900">
+          Connexion à BiblioTonik
+        </h1>
         <p className="text-xs text-slate-500">
           Accédez à votre espace auteur pour déposer et gérer vos travaux.
         </p>
@@ -58,14 +60,20 @@ function LoginForm() {
       {verified && (
         <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded text-xs flex items-center gap-2">
           <CheckCircle className="w-4 h-4 shrink-0" />
-          <span>Votre adresse email a été vérifiée avec succès. Vous pouvez vous connecter.</span>
+          <span>
+            Votre adresse email a été vérifiée avec succès. Vous pouvez vous
+            connecter.
+          </span>
         </div>
       )}
 
       {registered && (
         <div className="p-3 bg-brand-50 border border-brand-200 text-brand-900 rounded text-xs flex items-center gap-2">
           <CheckCircle className="w-4 h-4 shrink-0" />
-          <span>Compte créé ! Veuillez vérifier votre boîte de réception pour valider votre email.</span>
+          <span>
+            Compte créé ! Veuillez vérifier votre boîte de réception pour
+            valider votre email.
+          </span>
         </div>
       )}
 
@@ -131,7 +139,9 @@ function LoginForm() {
 
         <div>
           <div className="flex items-center justify-between mb-1">
-            <label className="text-xs font-semibold text-slate-700">Mot de passe</label>
+            <label className="text-xs font-semibold text-slate-700">
+              Mot de passe
+            </label>
             <Link
               href="/mot-de-passe-oublie"
               className="text-[11px] text-brand-700 hover:text-brand-900"
@@ -156,7 +166,10 @@ function LoginForm() {
 
       <div className="text-center text-xs text-slate-500 pt-2 border-t border-slate-100">
         Vous n&apos;avez pas encore de compte ?{" "}
-        <Link href="/inscription" className="text-brand-800 font-semibold hover:underline">
+        <Link
+          href="/inscription"
+          className="text-brand-800 font-semibold hover:underline"
+        >
           Créer un compte auteur
         </Link>
       </div>
@@ -167,7 +180,9 @@ function LoginForm() {
 export default function LoginPage() {
   return (
     <div className="min-h-[75vh] flex items-center justify-center px-4 py-12">
-      <Suspense fallback={<div className="text-xs text-slate-500">Chargement...</div>}>
+      <Suspense
+        fallback={<div className="text-xs text-slate-500">Chargement...</div>}
+      >
         <LoginForm />
       </Suspense>
     </div>
