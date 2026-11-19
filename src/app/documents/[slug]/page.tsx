@@ -29,14 +29,20 @@ export async function generateMetadata({
 }: DocumentPageProps): Promise<Metadata> {
   const { slug } = await params;
 
-  const doc = await prisma.document.findFirst({
-    where: {
-      OR: [{ slug }, { permanentIdentifier: slug }],
-    },
-    include: {
-      contributors: { orderBy: { order: "asc" } },
-    },
-  });
+  let doc = null;
+  try {
+    doc = await prisma.document.findFirst({
+      where: {
+        OR: [{ slug }, { permanentIdentifier: slug }],
+      },
+      include: {
+        contributors: { orderBy: { order: "asc" } },
+      },
+    });
+  } catch (err) {
+    console.warn("[DocumentNoticePage:generateMetadata] DB error:", err);
+    return {};
+  }
 
   if (!doc) return {};
 
@@ -75,18 +81,23 @@ export async function generateMetadata({
 export default async function DocumentNoticePage({ params }: DocumentPageProps) {
   const { slug } = await params;
 
-  const doc = await prisma.document.findFirst({
-    where: {
-      OR: [{ slug }, { permanentIdentifier: slug }],
-    },
-    include: {
-      contributors: { orderBy: { order: "asc" } },
-      versions: {
-        orderBy: { versionNumber: "desc" },
-        include: { files: true },
+  let doc = null;
+  try {
+    doc = await prisma.document.findFirst({
+      where: {
+        OR: [{ slug }, { permanentIdentifier: slug }],
       },
-    },
-  });
+      include: {
+        contributors: { orderBy: { order: "asc" } },
+        versions: {
+          orderBy: { versionNumber: "desc" },
+          include: { files: true },
+        },
+      },
+    });
+  } catch (err) {
+    console.warn("[DocumentNoticePage] DB error:", err);
+  }
 
   if (!doc) {
     notFound();

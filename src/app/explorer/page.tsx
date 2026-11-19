@@ -6,14 +6,19 @@ import { Badge } from "@/components/ui/Badge";
 import { BookOpen, ArrowRight } from "lucide-react";
 
 export default async function ExplorePage() {
-  const documents = await prisma.document.findMany({
-    where: { status: "PUBLISHED" },
-    orderBy: { createdAt: "desc" },
-    take: 24,
-    include: {
-      contributors: { orderBy: { order: "asc" } },
-    },
-  });
+  let documents: any[] = [];
+  try {
+    documents = await prisma.document.findMany({
+      where: { status: "PUBLISHED" },
+      orderBy: { createdAt: "desc" },
+      take: 24,
+      include: {
+        contributors: { orderBy: { order: "asc" } },
+      },
+    });
+  } catch (err) {
+    console.warn("[ExplorePage] Database unavailable, showing empty state:", err);
+  }
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
@@ -76,7 +81,7 @@ export default async function ExplorePage() {
                 </h3>
                 <p className="text-xs text-slate-600 font-medium">
                   {doc.contributors && doc.contributors.length > 0
-                    ? doc.contributors.map((c) => c.name).join(", ")
+                    ? doc.contributors.map((c: any) => c.name).join(", ")
                     : "Auteur"}
                   {doc.institutionName ? ` — ${doc.institutionName}` : ""}
                 </p>
