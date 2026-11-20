@@ -186,6 +186,7 @@ export default function DepositWizardPage() {
 
   // Submission
   const [submitting, setSubmitting] = useState<boolean>(false);
+  const [draftRestored, setDraftRestored] = useState<boolean>(false);
   const [submitSuccess, setSubmitSuccess] = useState<{
     permanentIdentifier: string;
     slug: string;
@@ -212,7 +213,91 @@ export default function DepositWizardPage() {
       .finally(() => setInstitutionsLoading(false));
   }, []);
 
-  // ── Restore from scanner ───────────────────────────────────────────────────
+  // ── Restore draft from sessionStorage ─────────────────────────────────────
+  useEffect(() => {
+    try {
+      const rawDraft = sessionStorage.getItem("btk_deposit_draft");
+      if (rawDraft) {
+        const d = JSON.parse(rawDraft);
+        if (d.title) setTitle(d.title);
+        if (d.abstract) setAbstract(d.abstract);
+        if (d.docType) setDocType(d.docType);
+        if (d.language) setLanguage(d.language);
+        if (d.publicationYear) setPublicationYear(d.publicationYear);
+        if (d.discipline) setDiscipline(d.discipline);
+        if (d.institutionName) setInstitutionName(d.institutionName);
+        if (d.defenseInstitution) setDefenseInstitution(d.defenseInstitution);
+        if (d.isCustomInstitution !== undefined) setIsCustomInstitution(d.isCustomInstitution);
+        if (d.accessLevel) setAccessLevel(d.accessLevel);
+        if (d.allowCommercial !== undefined) setAllowCommercial(d.allowCommercial);
+        if (d.derivativesOption) setDerivativesOption(d.derivativesOption);
+        if (d.openForExternalReview !== undefined) setOpenForExternalReview(d.openForExternalReview);
+        if (d.hasInstitutionApproval !== undefined) setHasInstitutionApproval(d.hasInstitutionApproval);
+        if (d.isThirdPartyDeposit !== undefined) setIsThirdPartyDeposit(d.isThirdPartyDeposit);
+        if (d.thirdPartyStatement) setThirdPartyStatement(d.thirdPartyStatement);
+
+        if (d.title || d.abstract) {
+          setDraftRestored(true);
+        }
+      }
+    } catch {}
+  }, []);
+
+  // ── Auto-save draft on metadata changes ───────────────────────────────────
+  useEffect(() => {
+    if (!title && !abstract && !discipline && !institutionName) return;
+    try {
+      sessionStorage.setItem(
+        "btk_deposit_draft",
+        JSON.stringify({
+          title,
+          abstract,
+          docType,
+          language,
+          publicationYear,
+          discipline,
+          institutionName,
+          defenseInstitution,
+          isCustomInstitution,
+          accessLevel,
+          allowCommercial,
+          derivativesOption,
+          openForExternalReview,
+          hasInstitutionApproval,
+          isThirdPartyDeposit,
+          thirdPartyStatement,
+        }),
+      );
+    } catch {}
+  }, [
+    title,
+    abstract,
+    docType,
+    language,
+    publicationYear,
+    discipline,
+    institutionName,
+    defenseInstitution,
+    isCustomInstitution,
+    accessLevel,
+    allowCommercial,
+    derivativesOption,
+    openForExternalReview,
+    hasInstitutionApproval,
+    isThirdPartyDeposit,
+    thirdPartyStatement,
+  ]);
+
+  const clearDraft = () => {
+    sessionStorage.removeItem("btk_deposit_draft");
+    setTitle("");
+    setAbstract("");
+    setDiscipline("");
+    setInstitutionName("");
+    setDefenseInstitution("");
+    setDraftRestored(false);
+    toastSuccess("Brouillon effacé", "Le formulaire a été réinitialisé.");
+  };
   useEffect(() => {
     try {
       const scannedDataUrl = sessionStorage.getItem("btk_scanned_pdf");
@@ -319,6 +404,7 @@ export default function DepositWizardPage() {
           data.error || "Une erreur inattendue est survenue.",
         );
       } else {
+        sessionStorage.removeItem("btk_deposit_draft");
         toastSuccess("Document publié !", "Votre œuvre est désormais accessible sur BiblioTonik.");
         setSubmitSuccess({
           permanentIdentifier: data.permanentIdentifier,
@@ -405,6 +491,23 @@ export default function DepositWizardPage() {
           </p>
           <StepBar current={currentStep} total={4} />
         </div>
+
+        {/* Draft restored notification */}
+        {draftRestored && (
+          <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg text-xs text-blue-900 flex items-center justify-between gap-3">
+            <span className="flex items-center gap-2">
+              <CheckCircle className="w-4 h-4 text-blue-700 shrink-0" />
+              <span>Vos informations saisies précédemment ont été restaurées automatiquement.</span>
+            </span>
+            <button
+              type="button"
+              onClick={clearDraft}
+              className="text-[11px] text-blue-700 underline font-semibold hover:text-blue-900 shrink-0"
+            >
+              Effacer le brouillon
+            </button>
+          </div>
+        )}
 
         {/* Auth guard banner (always visible if not logged in) */}
         {!authLoading && !isAuthenticated && (

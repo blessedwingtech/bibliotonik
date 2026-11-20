@@ -1,13 +1,15 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, Suspense } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { UserPlus, AlertCircle, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
-export default function RegisterPage() {
+function RegisterForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const callbackUrl = searchParams.get("callbackUrl") || "/depot";
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -52,7 +54,7 @@ export default function RegisterPage() {
           data.error || "Une erreur est survenue lors de l'inscription.",
         );
       } else {
-        router.push("/connexion?registered=1");
+        router.push(`/connexion?registered=1&callbackUrl=${encodeURIComponent(callbackUrl)}`);
       }
     } catch {
       setError("Erreur de connexion au serveur.");
@@ -208,7 +210,7 @@ export default function RegisterPage() {
         <div className="text-center text-xs text-slate-500 pt-2 border-t border-slate-100">
           Vous possédez déjà un compte ?{" "}
           <Link
-            href="/connexion"
+            href={`/connexion?callbackUrl=${encodeURIComponent(callbackUrl)}`}
             className="text-brand-800 font-semibold hover:underline"
           >
             Se connecter
@@ -216,5 +218,13 @@ export default function RegisterPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense fallback={<div className="min-h-[80vh] flex items-center justify-center text-xs text-slate-500">Chargement...</div>}>
+      <RegisterForm />
+    </Suspense>
   );
 }

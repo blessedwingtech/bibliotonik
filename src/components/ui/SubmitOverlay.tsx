@@ -42,7 +42,7 @@ export function SubmitOverlay({
 
         {/* Progress bar animation */}
         <div className="w-full h-1 bg-slate-100 rounded-full overflow-hidden">
-          <div className="h-full bg-brand-900 rounded-full animate-[progress_2s_ease-in-out_infinite]" />
+          <div className="h-full bg-brand-900 rounded-full animate-progress" />
         </div>
       </div>
     </div>

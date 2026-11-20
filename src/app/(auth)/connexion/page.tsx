@@ -12,6 +12,7 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const verified = searchParams.get("verified");
   const registered = searchParams.get("registered");
+  const callbackUrl = searchParams.get("callbackUrl") || "/depot";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -33,7 +34,7 @@ function LoginForm() {
       if (res?.error) {
         setError("Identifiants incorrects ou compte inexistant.");
       } else {
-        router.push("/depot");
+        router.push(callbackUrl);
         router.refresh();
       }
     } catch {
@@ -88,7 +89,7 @@ function LoginForm() {
       <div>
         <button
           type="button"
-          onClick={() => signIn("google", { callbackUrl: "/depot" })}
+          onClick={() => signIn("google", { callbackUrl })}
           className="w-full flex items-center justify-center gap-3 px-4 py-2.5 border border-slate-300 rounded text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 transition-colors shadow-2xs"
         >
           <svg className="w-4 h-4" viewBox="0 0 24 24">
@@ -167,7 +168,7 @@ function LoginForm() {
       <div className="text-center text-xs text-slate-500 pt-2 border-t border-slate-100">
         Vous n&apos;avez pas encore de compte ?{" "}
         <Link
-          href="/inscription"
+          href={`/inscription?callbackUrl=${encodeURIComponent(callbackUrl)}`}
           className="text-brand-800 font-semibold hover:underline"
         >
           Créer un compte auteur
