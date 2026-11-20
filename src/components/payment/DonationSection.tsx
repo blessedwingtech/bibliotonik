@@ -1,15 +1,27 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useContext } from "react";
+import { SessionContext } from "next-auth/react";
 import { PayButton } from "@/lib/pay-hub-client";
 import { Heart, ShieldCheck, Sparkles } from "lucide-react";
 
 export function DonationSection() {
+  const sessionContext = useContext(SessionContext);
+  const session = sessionContext?.data;
+
   const [currency, setCurrency] = useState<"USD" | "HTG">("USD");
   const [amount, setAmount] = useState<number>(15);
   const [customAmount, setCustomAmount] = useState<string>("");
   const [donorEmail, setDonorEmail] = useState<string>("");
   const [donorName, setDonorName] = useState<string>("");
+
+  // Pre-fill with authenticated user details if logged in
+  useEffect(() => {
+    if (session?.user) {
+      if (session.user.name && !donorName) setDonorName(session.user.name);
+      if (session.user.email && !donorEmail) setDonorEmail(session.user.email);
+    }
+  }, [session]);
 
   const presetsUSD = [5, 15, 30, 50, 100];
   const presetsHTG = [500, 1500, 3000, 5000, 10000];
@@ -157,9 +169,9 @@ export function DonationSection() {
           label={`Soutenir avec Pay-Hub (${currentAmount} ${currency})`}
           variant="gradient"
           checkoutParams={{
-            userId: "ANONYMOUS",
-            email: donorEmail.trim() || "contributeur@bittonik.com",
-            fullName: donorName.trim() || "Contributeur BiblioTonik",
+            userId: session?.user?.id || "ANONYMOUS",
+            email: donorEmail.trim() || session?.user?.email || "contributeur@bittonik.com",
+            fullName: donorName.trim() || session?.user?.name || "Contributeur BiblioTonik",
             amount: currentAmount,
             currency: currency,
             sourceSite: "BIBLIOTONIK",
