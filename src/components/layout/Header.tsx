@@ -72,11 +72,9 @@ export const Header: React.FC = () => {
           {/* Action CTAs */}
           <div className="hidden sm:flex items-center gap-3">
             <Link
-              href="https://pay.bittonik.com"
-              target="_blank"
-              rel="noopener noreferrer"
+              href="/soutenir"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-paper-100 hover:bg-paper-200 border border-paper-300 rounded transition-colors"
-              title="Soutenir BiblioTonik via Pay Hub"
+              title="Soutenir BiblioTonik"
             >
               <Heart className="w-3.5 h-3.5 text-rose-600 fill-rose-600/20" />
               <span>Soutenir</span>
@@ -170,13 +168,12 @@ export const Header: React.FC = () => {
           </Link>
           <div className="pt-3 border-t border-slate-100 flex flex-col gap-2">
             <Link
-              href="https://pay.bittonik.com"
-              target="_blank"
-              rel="noopener noreferrer"
+              href="/soutenir"
+              onClick={() => setMobileMenuOpen(false)}
               className="flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-slate-800 bg-paper-100 border border-paper-300 rounded"
             >
               <Heart className="w-4 h-4 text-rose-600" />
-              <span>Soutenir le projet (Pay Hub)</span>
+              <span>Soutenir le projet</span>
             </Link>
             <Link
               href="/connexion"

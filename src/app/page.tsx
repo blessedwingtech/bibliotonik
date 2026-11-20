@@ -245,22 +245,19 @@ export default function HomePage() {
               Soutenez le maintien d&apos;un patrimoine accessible à tous
             </h3>
             <p className="text-xs text-slate-600 max-w-xl leading-relaxed">
-              BiblioTonik est un service gratuit, sans publicité, préservant
-              durablement les écrits grâce aux contributions citoyennes. Tout
-              dépassement de quota (8 Mo / 5 dépôts/semaine) peut être
-              accompagné via notre guichet de soutien.
+              BiblioTonik est un service gratuit, souverain et sans publicité. Vos
+              contributions citoyennes et mécénats financent l&apos;infrastructure, la sauvegarde
+              multi-sites et la numérisation des œuvres rares d&apos;Haïti et de la Caraïbe.
             </p>
           </div>
           <div className="shrink-0">
-            <a
-              href="https://pay.bittonik.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded bg-brand-900 hover:bg-brand-800 text-white text-xs font-semibold shadow-xs transition-colors"
+            <Link
+              href="/soutenir"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-900 hover:bg-brand-800 text-white text-xs font-semibold shadow-xs transition-colors"
             >
               <Heart className="w-4 h-4 text-rose-400" />
-              <span>Faire un don sur Pay Hub</span>
-            </a>
+              <span>Soutenir le projet</span>
+            </Link>
           </div>
         </div>
       </section>

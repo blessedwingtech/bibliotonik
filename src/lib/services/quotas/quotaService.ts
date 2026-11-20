@@ -1,17 +1,17 @@
 import prisma from "@/lib/db";
 
 export const MAX_FILE_SIZE_BYTES = parseInt(
-  process.env.MAX_FILE_SIZE_BYTES || "8388608",
+  process.env.MAX_FILE_SIZE_BYTES || "52428800",
   10,
-); // 8 MB
+); // 50 MB
 export const MAX_WEEKLY_DEPOSITS = parseInt(
-  process.env.MAX_WEEKLY_DEPOSITS_PER_USER || "5",
+  process.env.MAX_WEEKLY_DEPOSITS_PER_USER || "10",
   10,
-);
+); // 10 dépôts par semaine
 export const MAX_STORAGE_QUOTA_BYTES = parseInt(
-  process.env.MAX_STORAGE_QUOTA_BYTES || "419430400",
+  process.env.MAX_STORAGE_QUOTA_BYTES || "2147483648",
   10,
-); // 400 MB
+); // 2 Go
 export const PAY_HUB_URL =
   process.env.NEXT_PUBLIC_PAY_HUB_URL || "https://pay.bittonik.com";
 

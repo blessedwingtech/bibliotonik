@@ -41,36 +41,23 @@ export default function SoutenirPage() {
       </div>
 
       {/* Interactive Pay-Hub Donation Section */}
-      <DonationSection />
+      <div id="faire-un-don">
+        <DonationSection />
+      </div>
 
-      {/* Primary CTA Box */}
-      <div className="bg-gradient-to-br from-primary-900 via-primary-800 to-slate-900 text-white rounded-2xl p-8 sm:p-10 shadow-lg text-center space-y-6">
-        <div className="max-w-xl mx-auto space-y-3">
-          <h2 className="text-2xl font-serif font-bold">
-            Faire un don ou étendre son quota de stockage
+      {/* Security & Guarantee Box */}
+      <div className="bg-gradient-to-br from-brand-950 via-brand-900 to-slate-900 text-white rounded-2xl p-6 sm:p-8 shadow-md text-center space-y-4">
+        <div className="max-w-xl mx-auto space-y-2">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-white text-xs font-medium">
+            <Lock className="w-3.5 h-3.5 text-emerald-400" />
+            <span>Passerelle financière universelle BitTonik Pay-Hub</span>
+          </div>
+          <h2 className="text-xl sm:text-2xl font-serif font-bold">
+            Paiements 100% sécurisés & reçus automatiques
           </h2>
-          <p className="text-sm text-primary-100 leading-relaxed">
-            Toutes les contributions financières et les extensions de quota s&apos;effectuent de manière sécurisée via notre hub dédié unifié.
+          <p className="text-xs sm:text-sm text-brand-100 leading-relaxed">
+            Vos dons sont directement traités par les protocoles bancaires certifiés (CB, Apple Pay, PayPal) et mobile money (MonCash). Aucune donnée financière n&apos;est stockée sur BiblioTonik.
           </p>
-        </div>
-
-        <div>
-          <a
-            href={payHubUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-white text-primary-900 font-semibold text-sm shadow-md hover:bg-primary-50 transition-all transform hover:-translate-y-0.5"
-          >
-            <span>Accéder au Hub de contribution</span>
-            <ExternalLink className="w-4 h-4 text-primary-700" />
-          </a>
-        </div>
-
-        <div className="flex items-center justify-center gap-2 text-xs text-primary-200">
-          <Lock className="w-3.5 h-3.5" />
-          <span>
-            Aucune donnée bancaire ou transactionnelle n&apos;est collectée ni stockée sur BiblioTonik.
-          </span>
         </div>
       </div>
 
@@ -127,29 +114,26 @@ export default function SoutenirPage() {
           </div>
 
           <div className="bg-white p-4 rounded-lg border border-slate-200 space-y-2">
-            <p className="font-bold text-slate-900 text-sm">Extension de quota auteur</p>
+            <p className="font-bold text-slate-900 text-sm">Préservation & Numérisation</p>
             <p className="text-xs text-slate-600">
-              Pour les chercheurs prolifiques souhaitant dépasser la limite gratuite de 400 Mo.
+              Pour financer la capture haute résolution d&apos;archives et manuscrits anciens en péril.
             </p>
           </div>
 
           <div className="bg-white p-4 rounded-lg border border-slate-200 space-y-2">
             <p className="font-bold text-slate-900 text-sm">Mécénat institutionnel</p>
             <p className="text-xs text-slate-600">
-              Pour les universités, laboratoires et fondations souhaitant numériser et verser des corpus entiers.
+              Pour les universités, laboratoires et fondations souhaitant valoriser leurs fonds documentaires.
             </p>
           </div>
         </div>
 
         <div className="text-center pt-2">
           <a
-            href={payHubUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-primary-700 font-semibold text-xs underline inline-flex items-center gap-1"
+            href="#faire-un-don"
+            className="text-brand-900 font-semibold text-xs underline inline-flex items-center gap-1"
           >
-            Choisir votre formule de soutien sur pay.bittonik.com
-            <ExternalLink className="w-3.5 h-3.5" />
+            Choisir mon don avec le formulaire Pay-Hub ci-dessus &uarr;
           </a>
         </div>
       </div>

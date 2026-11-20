@@ -95,7 +95,7 @@ export default function CguPage() {
             5. Quotas et contribution aux frais de stockage
           </h2>
           <p>
-            L&apos;utilisation standard est entièrement gratuite, plafonnée à 5 dépôts par semaine et 400 Mo d&apos;espace de stockage par auteur. Tout besoin supérieur ou don volontaire s&apos;effectue de façon sécurisée via le portail de contribution unifié <code>pay.bittonik.com</code>.
+            L&apos;utilisation standard est entièrement gratuite, avec un plafond généreux de 50 Mo par document et 2 Go d&apos;espace de stockage par compte auteur. Tout don volontaire de soutien s&apos;effectue de façon sécurisée via la passerelle unifiée BitTonik Pay-Hub.
           </p>
         </section>
       </div>

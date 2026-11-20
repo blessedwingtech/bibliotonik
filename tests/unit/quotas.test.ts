@@ -3,10 +3,10 @@ import { MAX_FILE_SIZE_BYTES, MAX_WEEKLY_DEPOSITS, PAY_HUB_URL } from "@/lib/ser
 
 describe("Deposit and Quota Constraints", () => {
   it("should have correct configured defaults for limits", () => {
-    // 8 MB max
-    expect(MAX_FILE_SIZE_BYTES).toBe(8 * 1024 * 1024);
-    // 5 deposits per week
-    expect(MAX_WEEKLY_DEPOSITS).toBe(5);
+    // 50 MB max per academic file
+    expect(MAX_FILE_SIZE_BYTES).toBe(50 * 1024 * 1024);
+    // 10 deposits per week
+    expect(MAX_WEEKLY_DEPOSITS).toBe(10);
     // Pay Hub URL
     expect(PAY_HUB_URL).toBe("https://pay.bittonik.com");
   });

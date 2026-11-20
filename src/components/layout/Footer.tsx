@@ -121,15 +121,13 @@ export const Footer: React.FC = () => {
               contributions assurent la bande passante et le stockage.
             </p>
             <div className="pt-1">
-              <a
-                href="https://pay.bittonik.com"
-                target="_blank"
-                rel="noopener noreferrer"
+              <Link
+                href="/soutenir"
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-brand-700 hover:bg-brand-600 rounded transition-colors"
               >
                 <Heart className="w-3.5 h-3.5 text-rose-400" />
-                <span>Contribuer sur Pay Hub</span>
-              </a>
+                <span>Faire un don solidaire</span>
+              </Link>
             </div>
             <div className="pt-2">
               <Link

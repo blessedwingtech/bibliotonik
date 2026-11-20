@@ -57,7 +57,7 @@
     "fileUploadSubtitle": "Format PDF accepté (limite 8 Mo). Aucun document maître ne sera altéré.",
     "scanPrompt": "Vous disposez d'un document papier ?",
     "scanButton": "Numériser avec votre smartphone",
-    "quotaNotice": "Limite : 8 Mo par fichier, 5 dépôts par semaine ou 400 Mo par auteur.",
+    "quotaNotice": "Limite : 50 Mo par fichier, 10 dépôts par semaine ou 2 Go par auteur.",
     "quotaUpgradePrompt": "Besoin de capacités supérieures ? Contribuez sur notre hub de soutien :",
     "declarationHonor": "Je déclare sur l'honneur être l'auteur ou disposer des droits et autorisations nécessaires pour déposer et diffuser ce document sur BiblioTonik."
   },

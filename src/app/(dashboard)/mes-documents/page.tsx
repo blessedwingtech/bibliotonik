@@ -107,16 +107,13 @@ export default async function MesDocumentsPage() {
             />
           </div>
           <p className="text-xs text-slate-500 mt-2">
-            Plafond gratuit de 400 Mo par auteur.{" "}
-            <a
-              href={quotaStats.payHubUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-primary-700 font-medium underline inline-flex items-center gap-0.5"
+            Plafond généreux de 2 Go par compte auteur.{" "}
+            <Link
+              href="/soutenir"
+              className="text-brand-900 font-medium underline inline-flex items-center gap-0.5"
             >
-              Étendre mon quota sur le Hub
-              <ExternalLink className="w-3 h-3" />
-            </a>
+              Soutenir l&apos;infrastructure
+            </Link>
           </p>
         </div>
 

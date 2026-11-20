@@ -24,7 +24,7 @@ import {
   getLicenseDetails,
 } from "@/lib/licenses";
 
-const MAX_FILE_SIZE = 8 * 1024 * 1024; // 8 MB
+const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50 MB max per academic document
 
 export default function DepositWizardPage() {
   const router = useRouter();
@@ -110,7 +110,7 @@ export default function DepositWizardPage() {
       return;
     }
     if (selectedFile.size > MAX_FILE_SIZE) {
-      setFileError("Le fichier dépasse la limite maximale autorisée de 8 Mo.");
+      setFileError("Le fichier dépasse la taille maximale autorisée de 50 Mo.");
       return;
     }
 
@@ -410,21 +410,15 @@ export default function DepositWizardPage() {
             </Link>
           </div>
 
-          {/* Quotas & Pay Hub Notice */}
-          <div className="p-4 bg-slate-50 rounded border border-slate-200 text-xs text-slate-600 flex items-start justify-between gap-4">
-            <div>
-              <strong>Rappel des quotas :</strong> 8 Mo par fichier, 5 dépôts
-              par semaine ou 400 Mo par compte auteur.
+          {/* Technical Specifications Notice */}
+          <div className="p-3.5 bg-slate-50 rounded-lg border border-slate-200 text-xs text-slate-600 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-slate-800">Spécifications :</span>
+              <span>Document PDF au format texte ou numérisé (jusqu&apos;à 50 Mo par fichier).</span>
             </div>
-            <a
-              href="https://pay.bittonik.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-brand-900 font-semibold hover:underline inline-flex items-center gap-1 shrink-0"
-            >
-              <span>Augmenter mes quotas</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full shrink-0">
+              ✓ Dépôt académique libre et gratuit
+            </span>
           </div>
 
           <div className="flex justify-end pt-4">
