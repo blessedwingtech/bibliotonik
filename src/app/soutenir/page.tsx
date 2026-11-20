@@ -53,10 +53,10 @@ export default function SoutenirPage() {
             <span>Passerelle financière universelle BitTonik Pay-Hub</span>
           </div>
           <h2 className="text-xl sm:text-2xl font-serif font-bold">
-            Paiements 100% sécurisés & reçus automatiques
+            Contributions 100% sécurisées &amp; reçus automatiques
           </h2>
           <p className="text-xs sm:text-sm text-brand-100 leading-relaxed">
-            Vos dons sont directement traités par les protocoles bancaires certifiés (CB, Apple Pay, PayPal) et mobile money (MonCash). Aucune donnée financière n&apos;est stockée sur BiblioTonik.
+            Vos contributions sont directement traitées par les protocoles bancaires certifiés (CB, Apple Pay, PayPal) et mobile money (MonCash). Aucune donnée financière n&apos;est stockée sur BiblioTonik.
           </p>
         </div>
       </div>
