@@ -2,7 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth/config";
-import { ShieldCheck, LayoutDashboard, Flag, FileText, Cpu, AlertTriangle } from "lucide-react";
+import { ShieldCheck, LayoutDashboard, Flag, FileText, Cpu, Building, AlertTriangle } from "lucide-react";
 
 export const metadata = {
   title: "Administration — BiblioTonik",
@@ -59,6 +59,13 @@ export default async function AdminLayout({
             >
               <Flag className="w-4 h-4" />
               Modération des signalements
+            </Link>
+            <Link
+              href="/admin/institutions"
+              className="flex items-center gap-2 text-slate-700 hover:text-primary-700 whitespace-nowrap pb-1"
+            >
+              <Building className="w-4 h-4" />
+              Universités & Institutions
             </Link>
             <Link
               href="/admin/audit"

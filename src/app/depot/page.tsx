@@ -55,6 +55,27 @@ export default function DepositWizardPage() {
     useState<boolean>(false);
   const [thirdPartyStatement, setThirdPartyStatement] = useState<string>("");
 
+  // Dynamic institutions list & custom entry toggle
+  const [availableInstitutions, setAvailableInstitutions] = useState<
+    { id: string; name: string; acronym?: string | null }[]
+  >([]);
+  const [isCustomInstitution, setIsCustomInstitution] = useState<boolean>(false);
+
+  useEffect(() => {
+    async function loadInstitutions() {
+      try {
+        const res = await fetch("/api/institutions");
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.institutions)) {
+            setAvailableInstitutions(data.institutions);
+          }
+        }
+      } catch {}
+    }
+    loadInstitutions();
+  }, []);
+
   // Step 3: Rights & Licenses State
   const [accessLevel, setAccessLevel] = useState<string>("OPEN_ACCESS");
   const [allowCommercial, setAllowCommercial] = useState<boolean>(true);
@@ -524,16 +545,59 @@ export default function DepositWizardPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Institution de rattachement ou éditeur
-              </label>
-              <input
-                type="text"
-                value={institutionName}
-                onChange={(e) => setInstitutionName(e.target.value)}
-                placeholder="Ex. Université d'État d'Haïti"
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded focus:ring-2 focus:ring-brand-700 focus:outline-none"
-              />
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-semibold text-slate-700">
+                  Institution de rattachement ou éditeur
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsCustomInstitution(!isCustomInstitution);
+                    setInstitutionName("");
+                  }}
+                  className="text-xs text-brand-900 hover:text-brand-700 font-medium underline"
+                >
+                  {isCustomInstitution
+                    ? "Choisir parmi les universités répertoriées"
+                    : "+ Autre institution non répertoriée"}
+                </button>
+              </div>
+
+              {!isCustomInstitution ? (
+                <div>
+                  <input
+                    type="text"
+                    list="institutions-datalist"
+                    value={institutionName}
+                    onChange={(e) => setInstitutionName(e.target.value)}
+                    placeholder="Tapez le nom ou sigle (ex: UEH, UniQ, CTPEA, UNDH)..."
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded focus:ring-2 focus:ring-brand-700 focus:outline-none"
+                  />
+                  <datalist id="institutions-datalist">
+                    {availableInstitutions.map((inst) => (
+                      <option key={inst.id} value={inst.name}>
+                        {inst.acronym ? `(${inst.acronym})` : ""}
+                      </option>
+                    ))}
+                  </datalist>
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Sélectionnez votre établissement ou commencez à taper son sigle officiel.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-2 p-3 bg-amber-50/70 border border-amber-200 rounded-lg">
+                  <input
+                    type="text"
+                    value={institutionName}
+                    onChange={(e) => setInstitutionName(e.target.value)}
+                    placeholder="Nom complet de votre université, faculté ou organisme"
+                    className="w-full px-3 py-2 text-sm border border-amber-300 rounded focus:ring-2 focus:ring-brand-700 focus:outline-none bg-white"
+                  />
+                  <p className="text-[11px] text-amber-800">
+                    ℹ️ Cette nouvelle institution sera enregistrée dans le fonds documentaire et validée par l&apos;équipe éditoriale.
+                  </p>
+                </div>
+              )}
             </div>
           </div>
 

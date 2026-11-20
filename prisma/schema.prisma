@@ -262,11 +262,21 @@ model DocumentSubject {
 }
 
 model Institution {
-  id        String     @id @default(cuid())
-  name      String     @unique
-  country   String     @default("HT")
-  rorId     String?    @unique
-  documents Document[]
+  id          String     @id @default(cuid())
+  name        String     @unique
+  acronym     String?
+  country     String     @default("HT")
+  city        String?
+  websiteUrl  String?
+  isVerified  Boolean    @default(true)
+  aliases     String[]   @default([])
+  rorId       String?    @unique
+  documents   Document[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @default(now()) @updatedAt
+
+  @@index([name])
+  @@index([isVerified])
 }
 
 model ProcessingJob {

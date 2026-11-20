@@ -1,42 +1,109 @@
 import React from "react";
-import Link from "next/link";
-import { Building, ArrowRight } from "lucide-react";
-import { Card } from "@/components/ui/Card";
+import prisma from "@/lib/db";
+import { InstitutionsClient, InstitutionItem } from "./InstitutionsClient";
 
-const INSTITUTIONS = [
+export const metadata = {
+  title: "Institutions d'enseignement et de recherche — BiblioTonik",
+  description:
+    "Parcourez la production académique, les mémoires et thèses classés par université, faculté ou centre de recherche.",
+};
+
+const FALLBACK_INSTITUTIONS: InstitutionItem[] = [
   {
+    id: "inst-ueh",
     name: "Université d'État d'Haïti (UEH)",
-    faculties: "FDSE, FASV, FAMV, FMP, ENS, IERAH",
-    query: "UEH",
+    acronym: "UEH",
+    city: "Port-au-Prince",
+    country: "HT",
+    isVerified: true,
+    aliases: ["FDSE", "FASV", "FAMV", "FMP", "ENS", "IERAH", "FDS"],
+    documentCount: 6,
   },
   {
+    id: "inst-uniq",
     name: "Université Quisqueya (UniQ)",
-    faculties: "Sciences, Agro, Juridiques, Médicales",
-    query: "Quisqueya",
+    acronym: "UniQ",
+    city: "Port-au-Prince",
+    country: "HT",
+    isVerified: true,
+    aliases: ["Sciences", "Agro", "Juridiques", "Médicales"],
+    documentCount: 3,
   },
   {
+    id: "inst-ctpea",
     name: "Centre de Techniques de Planification et d'Économie Appliquée (CTPEA)",
-    faculties: "Économie, Statistiques",
-    query: "CTPEA",
+    acronym: "CTPEA",
+    city: "Port-au-Prince",
+    country: "HT",
+    isVerified: true,
+    aliases: ["Économie", "Statistiques"],
+    documentCount: 2,
   },
   {
+    id: "inst-undh",
     name: "Université Notre Dame d'Haïti (UNDH)",
-    faculties: "Sciences de la Santé, Gestion",
-    query: "UNDH",
+    acronym: "UNDH",
+    city: "Port-au-Prince / Cayes / Cap-Haïtien",
+    country: "HT",
+    isVerified: true,
+    aliases: ["Sciences de la Santé", "Gestion"],
+    documentCount: 1,
   },
   {
-    name: "Sociétés savantes et Archives Nationales",
-    faculties: "Manuscrits historiques, traités",
-    query: "Archives",
+    id: "inst-anh",
+    name: "Archives Nationales d'Haïti (ANH)",
+    acronym: "ANH",
+    city: "Port-au-Prince",
+    country: "HT",
+    isVerified: true,
+    aliases: ["Manuscrits historiques", "Traités"],
+    documentCount: 2,
   },
   {
-    name: "Centres de Recherche et Organisations Régionales",
-    faculties: "Études sectorielles caribéennes",
-    query: "Recherche",
+    id: "inst-lnsp",
+    name: "Laboratoire National de Santé Publique (LNSP)",
+    acronym: "LNSP",
+    city: "Port-au-Prince",
+    country: "HT",
+    isVerified: true,
+    aliases: ["Santé Publique", "Épidémiologie"],
+    documentCount: 1,
   },
 ];
 
-export default function InstitutionsPage() {
+export default async function InstitutionsPage() {
+  let institutions: InstitutionItem[] = [];
+
+  try {
+    const dbInstitutions = await prisma.institution.findMany({
+      include: {
+        _count: {
+          select: { documents: { where: { status: "PUBLISHED" } } },
+        },
+      },
+      orderBy: [{ name: "asc" }],
+    });
+
+    if (dbInstitutions.length > 0) {
+      institutions = dbInstitutions.map((inst) => ({
+        id: inst.id,
+        name: inst.name,
+        acronym: inst.acronym,
+        city: inst.city,
+        country: inst.country,
+        websiteUrl: inst.websiteUrl,
+        isVerified: inst.isVerified,
+        aliases: inst.aliases,
+        documentCount: inst._count.documents,
+      }));
+    } else {
+      institutions = FALLBACK_INSTITUTIONS;
+    }
+  } catch (err) {
+    console.warn("[InstitutionsPage] DB error, using fallback institutions list:", err);
+    institutions = FALLBACK_INSTITUTIONS;
+  }
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       <div className="border-b border-slate-200 pb-4">
@@ -44,35 +111,11 @@ export default function InstitutionsPage() {
           Institutions d&apos;enseignement et de recherche
         </h1>
         <p className="text-xs text-slate-500 mt-1">
-          Parcourez la production académique par université, faculté ou
-          organisme partenaire.
+          Parcourez la production académique par université, faculté ou organisme partenaire.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        {INSTITUTIONS.map((inst) => (
-          <Link
-            key={inst.name}
-            href={`/recherche?q=${encodeURIComponent(inst.query)}`}
-            className="group"
-          >
-            <Card className="h-full flex flex-col justify-between p-5 group-hover:border-brand-700 transition-colors">
-              <div className="space-y-2">
-                <div className="w-8 h-8 rounded bg-brand-50 text-brand-900 flex items-center justify-center">
-                  <Building className="w-4 h-4" />
-                </div>
-                <h3 className="font-serif font-bold text-sm text-slate-900 group-hover:text-brand-900 transition-colors">
-                  {inst.name}
-                </h3>
-                <p className="text-xs text-slate-500">{inst.faculties}</p>
-              </div>
-              <div className="pt-3 mt-3 border-t border-slate-100 flex items-center justify-end text-xs font-semibold text-brand-900">
-                <span>Voir les documents &rarr;</span>
-              </div>
-            </Card>
-          </Link>
-        ))}
-      </div>
+      <InstitutionsClient initialInstitutions={institutions} />
     </div>
   );
 }

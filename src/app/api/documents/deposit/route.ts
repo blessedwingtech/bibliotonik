@@ -179,6 +179,49 @@ export async function POST(req: NextRequest) {
       } catch {}
     }
 
+    // 6. Resolve or create Institution intelligently (deduplicating typos & aliases)
+    let resolvedInstitutionId: string | null = null;
+    let resolvedInstitutionName: string | null = institutionName;
+
+    if (institutionName) {
+      const normalize = (str: string) =>
+        str
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .trim();
+      const normInput = normalize(institutionName);
+
+      try {
+        const allInstitutions = await prisma.institution.findMany();
+        const matched = allInstitutions.find((inst) => {
+          if (normalize(inst.name) === normInput) return true;
+          if (inst.acronym && normalize(inst.acronym) === normInput) return true;
+          if (inst.aliases.some((a) => normalize(a) === normInput)) return true;
+          return false;
+        });
+
+        if (matched) {
+          resolvedInstitutionId = matched.id;
+          resolvedInstitutionName = matched.name;
+        } else {
+          // Create new user-suggested institution (isVerified: false)
+          const newInst = await prisma.institution.create({
+            data: {
+              name: institutionName,
+              country: "HT",
+              isVerified: false,
+              aliases: [],
+            },
+          });
+          resolvedInstitutionId = newInst.id;
+          resolvedInstitutionName = newInst.name;
+        }
+      } catch (instErr) {
+        console.warn("[Deposit] Institution auto-resolve warning:", instErr);
+      }
+    }
+
     // 7. Atomic Database Creation
     const createdDoc = await prisma.$transaction(async (tx) => {
       // Create Document
@@ -193,7 +236,8 @@ export async function POST(req: NextRequest) {
           publicationYear,
           accessLevel,
           license,
-          institutionName,
+          institutionId: resolvedInstitutionId,
+          institutionName: resolvedInstitutionName,
           defenseInstitution,
           hasInstitutionApproval,
           isThirdPartyDeposit,
