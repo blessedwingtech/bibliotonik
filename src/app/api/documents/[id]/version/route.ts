@@ -3,7 +3,9 @@ import crypto from "crypto";
 import { auth } from "@/lib/auth/config";
 import prisma from "@/lib/db";
 import { getStorageProvider } from "@/lib/services/storage/storageProvider";
-import { checkAuthorQuotas, MAX_FILE_SIZE_BYTES } from "@/lib/services/quotas/quotaService";
+import { isValidPdfBuffer } from "@/lib/services/storage/documentAccess";
+import { getPlatformSettings } from "@/lib/services/settings/platformSettings";
+import { checkAuthorQuotas } from "@/lib/services/quotas/quotaService";
 import { enqueueDocumentProcessing } from "@/lib/services/queue/jobQueue";
 
 interface RouteParams {
@@ -61,18 +63,30 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     );
   }
 
+  const settings = await getPlatformSettings();
   const arrayBuffer = await file.arrayBuffer();
   const buffer = Buffer.from(arrayBuffer);
 
-  if (buffer.length > MAX_FILE_SIZE_BYTES) {
+  if (!isValidPdfBuffer(buffer)) {
     return NextResponse.json(
-      { error: `Le fichier dépasse la limite autorisée de ${MAX_FILE_SIZE_BYTES / (1024 * 1024)} Mo.` },
+      { error: "Le fichier fourni n'est pas un document PDF valide (%PDF- manquant)." },
       { status: 400 }
     );
   }
 
+  if (buffer.length > settings.maxFileSizeBytes) {
+    return NextResponse.json(
+      { error: `Le fichier dépasse la limite autorisée de ${settings.maxFileSizeMb} Mo.` },
+      { status: 413 }
+    );
+  }
+
   // Quota verification
-  const quota = await checkAuthorQuotas(user.id, buffer.length);
+  const quota = await checkAuthorQuotas(
+    user.id,
+    buffer.length,
+    settings.maxFileSizeBytes,
+  );
   if (!quota.allowed) {
     return NextResponse.json({ error: quota.reason }, { status: 403 });
   }

@@ -70,6 +70,11 @@ async function processDocumentJob(job: PgBoss.Job<DocumentJobPayload>) {
 
     // 2. Antivirus Scan
     const scan = await clamavScanner.scanBuffer(masterBuffer);
+    if (scan.scanError) {
+      throw new Error(
+        `Analyse antivirus reportée (service indisponible) : ${scan.scanError}`,
+      );
+    }
     if (scan.isInfected) {
       console.warn(
         `[Worker] MALWARE DETECTED in version ${versionId}:`,

@@ -39,6 +39,18 @@ export class LocalStorageProvider implements IStorageProvider {
     this.basePath = path.resolve(basePath);
   }
 
+  private resolveSafePath(storageKey: string): string {
+    const normalizedKey = storageKey.replace(/\\/g, "/").replace(/^\/+/, "");
+    const resolved = path.resolve(this.basePath, normalizedKey);
+    const baseWithSep = this.basePath.endsWith(path.sep)
+      ? this.basePath
+      : this.basePath + path.sep;
+    if (resolved !== this.basePath && !resolved.startsWith(baseWithSep)) {
+      throw new Error(`Invalid storage key (path traversal blocked): ${storageKey}`);
+    }
+    return resolved;
+  }
+
   private async ensureDir(filePath: string) {
     const dir = path.dirname(filePath);
     await fs.mkdir(dir, { recursive: true });
@@ -49,7 +61,7 @@ export class LocalStorageProvider implements IStorageProvider {
     sha256: string;
     sizeBytes: number;
   }> {
-    const fullPath = path.join(this.basePath, storageKey);
+    const fullPath = this.resolveSafePath(storageKey);
     await this.ensureDir(fullPath);
     await fs.writeFile(fullPath, buffer);
 
@@ -62,13 +74,13 @@ export class LocalStorageProvider implements IStorageProvider {
   }
 
   public async getObject(storageKey: string): Promise<Buffer> {
-    const fullPath = path.join(this.basePath, storageKey);
+    const fullPath = this.resolveSafePath(storageKey);
     return fs.readFile(fullPath);
   }
 
   public async deleteObject(storageKey: string): Promise<boolean> {
     try {
-      const fullPath = path.join(this.basePath, storageKey);
+      const fullPath = this.resolveSafePath(storageKey);
       await fs.unlink(fullPath);
       return true;
     } catch {
@@ -77,7 +89,6 @@ export class LocalStorageProvider implements IStorageProvider {
   }
 
   public async getDownloadUrl(storageKey: string): Promise<string> {
-    // In local mode, served via application route
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
     return `${appUrl}/api/files/${encodeURIComponent(storageKey)}`;
   }
@@ -141,7 +152,7 @@ export class CloudflareR2StorageProvider implements IStorageProvider {
       }),
     );
 
-    const stream = res.Body as any;
+    const stream = res.Body as AsyncIterable<Uint8Array>;
     const chunks: Buffer[] = [];
     for await (const chunk of stream) {
       chunks.push(Buffer.from(chunk));
@@ -180,12 +191,106 @@ export class CloudflareR2StorageProvider implements IStorageProvider {
 }
 
 /**
+ * Dual Storage Provider:
+ * Mirrors every object to Cloudflare R2 (primary) AND Local VPS disk (security relay).
+ * If R2 experiences transient downtime, writes and reads seamlessly fall back to Local VPS disk.
+ */
+export class DualStorageProvider implements IStorageProvider {
+  private primary: IStorageProvider;
+  private relay: IStorageProvider;
+
+  constructor(
+    primary: IStorageProvider = new CloudflareR2StorageProvider(),
+    relay: IStorageProvider = new LocalStorageProvider(),
+  ) {
+    this.primary = primary;
+    this.relay = relay;
+  }
+
+  public async putObject(options: UploadOptions): Promise<{
+    storageKey: string;
+    sha256: string;
+    sizeBytes: number;
+  }> {
+    let relayResult: { storageKey: string; sha256: string; sizeBytes: number } | null =
+      null;
+    let primaryResult: { storageKey: string; sha256: string; sizeBytes: number } | null =
+      null;
+
+    // 1. Write local VPS relay copy first so uploads never silently vanish
+    try {
+      relayResult = await this.relay.putObject(options);
+    } catch (relayErr) {
+      console.warn(
+        `[DualStorage] Local relay write failed for ${options.storageKey}:`,
+        relayErr,
+      );
+    }
+
+    // 2. Write to primary Cloudflare R2 bucket
+    try {
+      primaryResult = await this.primary.putObject(options);
+    } catch (primaryErr) {
+      console.error(
+        `[DualStorage] Primary R2 write failed for ${options.storageKey} (relay active=${Boolean(relayResult)}):`,
+        primaryErr,
+      );
+      if (!relayResult) {
+        throw primaryErr;
+      }
+    }
+
+    return primaryResult || (relayResult as NonNullable<typeof relayResult>);
+  }
+
+  public async getObject(storageKey: string): Promise<Buffer> {
+    try {
+      return await this.primary.getObject(storageKey);
+    } catch (primaryErr) {
+      console.warn(
+        `[DualStorage] Primary R2 read fallback to local relay for ${storageKey}:`,
+        primaryErr instanceof Error ? primaryErr.message : primaryErr,
+      );
+      return await this.relay.getObject(storageKey);
+    }
+  }
+
+  public async deleteObject(storageKey: string): Promise<boolean> {
+    const [primaryOk, relayOk] = await Promise.all([
+      this.primary.deleteObject(storageKey),
+      this.relay.deleteObject(storageKey),
+    ]);
+    return primaryOk || relayOk;
+  }
+
+  public async getDownloadUrl(
+    storageKey: string,
+    expiresInSeconds: number = 3600,
+  ): Promise<string> {
+    try {
+      return await this.primary.getDownloadUrl(storageKey, expiresInSeconds);
+    } catch {
+      return await this.relay.getDownloadUrl(storageKey, expiresInSeconds);
+    }
+  }
+}
+
+/**
  * Storage Manager factory orchestrating primary R2 and VPS Local fallback
  */
 export function getStorageProvider(): IStorageProvider {
   const mode = process.env.STORAGE_MODE || "local_only";
-  if (mode === "r2_only" || (mode === "dual" && process.env.R2_ACCESS_KEY_ID)) {
+  const hasR2Creds = Boolean(
+    process.env.R2_ACCOUNT_ID &&
+      process.env.R2_ACCESS_KEY_ID &&
+      process.env.R2_SECRET_ACCESS_KEY,
+  );
+
+  if (mode === "r2_only") {
     return new CloudflareR2StorageProvider();
+  }
+  if (mode === "dual" && hasR2Creds) {
+    return new DualStorageProvider();
   }
   return new LocalStorageProvider();
 }

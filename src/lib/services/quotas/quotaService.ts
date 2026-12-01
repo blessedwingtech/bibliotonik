@@ -29,12 +29,16 @@ export interface QuotaCheckResult {
 export async function checkAuthorQuotas(
   userId: string,
   newFileSizeBytes: number = 0,
+  maxFileSizeBytesOverride?: number,
 ): Promise<QuotaCheckResult> {
+  const effectiveMaxFileSizeBytes =
+    maxFileSizeBytesOverride ?? MAX_FILE_SIZE_BYTES;
+
   // 1. Check individual file size limit
-  if (newFileSizeBytes > MAX_FILE_SIZE_BYTES) {
+  if (newFileSizeBytes > effectiveMaxFileSizeBytes) {
     return {
       allowed: false,
-      reason: `Le fichier dépasse la taille maximale autorisée de ${MAX_FILE_SIZE_BYTES / (1024 * 1024)} Mo.`,
+      reason: `Le fichier dépasse la taille maximale autorisée de ${Math.round(effectiveMaxFileSizeBytes / (1024 * 1024))} Mo.`,
       weeklyDepositsCount: 0,
       totalStorageBytes: BigInt(0),
       payHubUrl: PAY_HUB_URL,

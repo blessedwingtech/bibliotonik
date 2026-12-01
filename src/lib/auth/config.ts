@@ -11,6 +11,7 @@ const loginSchema = z.object({
 });
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  trustHost: true,
   providers: [
     // Credentials authentication (Email + Argon2id)
     CredentialsProvider({
@@ -68,7 +69,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
   cookies: {
     sessionToken: {
-      name: "__Host-bibliotonik.session-token",
+      name:
+        process.env.NODE_ENV === "production"
+          ? "__Host-bibliotonik.session-token"
+          : "bibliotonik.session-token",
       options: {
         httpOnly: true,
         sameSite: "lax",

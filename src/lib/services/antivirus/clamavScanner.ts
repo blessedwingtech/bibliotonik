@@ -4,6 +4,7 @@ export interface ScanResult {
   isInfected: boolean;
   viruses?: string[];
   rawResponse?: string;
+  scanError?: string;
 }
 
 export class ClamAVScanner {
@@ -74,16 +75,20 @@ export class ClamAVScanner {
       socket.on("error", (err) => {
         console.warn("[ClamAV] Connection warning:", err.message);
         socket.destroy();
-        // If ClamAV daemon is unreachable, do not crash worker, record warning
         resolve({
           isInfected: false,
+          scanError: `ClamAV unreachable: ${err.message}`,
           rawResponse: `ClamAV unreachable: ${err.message}`,
         });
       });
 
       socket.on("timeout", () => {
         socket.destroy();
-        resolve({ isInfected: false, rawResponse: "ClamAV timeout" });
+        resolve({
+          isInfected: false,
+          scanError: "ClamAV timeout",
+          rawResponse: "ClamAV timeout",
+        });
       });
     });
   }

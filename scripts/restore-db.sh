@@ -17,7 +17,7 @@ fi
 
 ENCRYPTED_FILE="$1"
 CHECKSUM_FILE="${ENCRYPTED_FILE}.sha256"
-DB_CONTAINER="${DB_CONTAINER:-bibliotonik_postgres}"
+DB_CONTAINER="${DB_CONTAINER:-bibliotonik-postgres}"
 DB_USER="${POSTGRES_USER:-bibliotonik_user}"
 DB_NAME="${POSTGRES_DB:-bibliotonik}"
 

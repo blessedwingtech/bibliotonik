@@ -2,7 +2,9 @@ import React from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { auth } from "@/lib/auth/config";
 import prisma from "@/lib/db";
+import { canAccessByStatus } from "@/lib/services/storage/documentAccess";
 import { Badge } from "@/components/ui/Badge";
 import { getLicenseDetails } from "@/lib/licenses";
 import { DocumentCitationsBox } from "@/components/citation/DocumentCitationsBox";
@@ -101,6 +103,14 @@ export default async function DocumentNoticePage({ params }: DocumentPageProps) 
 
   if (!doc) {
     notFound();
+  }
+
+  if (doc.status !== "PUBLISHED" && doc.status !== "WITHDRAWN") {
+    const session = await auth();
+    const access = canAccessByStatus(doc.status, doc.ownerId, session as any);
+    if (!access.allowed) {
+      notFound();
+    }
   }
 
   // Tombstone notice for withdrawn documents

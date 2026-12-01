@@ -54,6 +54,19 @@ HOST_APP_PORT=3020
 # Clés de sécurité
 AUTH_SECRET="[Généré avec : openssl rand -hex 32]"
 AUTH_URL="https://biblio.bittonik.com"
+AUTH_TRUST_HOST=true
+
+# Stockage Dual (Cloudflare R2 + relais disque VPS)
+STORAGE_MODE=dual
+R2_ACCOUNT_ID="[Account ID Cloudflare]"
+R2_ACCESS_KEY_ID="[Access Key ID R2]"
+R2_SECRET_ACCESS_KEY="[Secret Access Key R2]"
+R2_BUCKET_NAME=bibliotonik-files
+R2_BACKUP_BUCKET=bibliotonik-backup
+R2_PUBLIC_URL=
+
+# Chiffrement des sauvegardes (à conserver aussi hors VPS !)
+BACKUP_ENCRYPTION_KEY="[Généré avec : openssl rand -hex 32]"
 
 # Base de données PostgreSQL interne
 POSTGRES_USER=bibliotonik_user
@@ -80,11 +93,11 @@ NEXT_PUBLIC_PAY_HUB_URL=https://pay.bittonik.com
 # 1. Construire et lancer la pile applicative (App, Worker, Postgres, ClamAV)
 docker compose up -d --build
 
-# 2. Appliquer les migrations de schéma Prisma
-docker compose exec app npx prisma db push
+# 2. Appliquer les migrations de schéma Prisma (via worker qui inclut le CLI Prisma)
+docker compose exec worker npx prisma db push
 
 # 3. Ensemencer les 15 œuvres de référence haïtiennes et caribéennes
-docker compose exec app npx tsx prisma/seed.ts
+docker compose exec worker npx tsx prisma/seed.ts
 
 # 4. Vérifier la santé des conteneurs
 docker compose ps
@@ -103,8 +116,10 @@ server {
     listen 80;
     server_name biblio.bittonik.com;
 
-    # Limite téléversement PDF 8 Mo (+ marge HTTP)
-    client_max_body_size 12M;
+    # Limite téléversement PDF jusqu'à 200 Mo (+ marge HTTP)
+    client_max_body_size 210M;
+    proxy_read_timeout 120s;
+    proxy_send_timeout 120s;
 
     location / {
         proxy_pass http://127.0.0.1:3020;
@@ -136,13 +151,14 @@ sudo certbot --nginx -d biblio.bittonik.com
 1. Rendez les scripts exécutables :
    ```bash
    chmod +x /opt/bibliotonik/scripts/backup-db.sh
+   chmod +x /opt/bibliotonik/scripts/backup-r2.sh
    chmod +x /opt/bibliotonik/scripts/restore-db.sh
    ```
 
-2. Ajoutez la tâche planifiée dans le Crontab root (`sudo crontab -e`) pour une exécution quotidienne à 02:00 UTC :
+2. Configurez `rclone config` (remote S3 Cloudflare R2 nommé `cloudflare`), puis ajoutez la tâche planifiée dans le Crontab root (`sudo crontab -e`) pour exécuter le dump chiffré à 02:00 UTC et la réplication R2 à 02:15 UTC :
    ```cron
-   BACKUP_ENCRYPTION_KEY="[VOTRE_CLE_AES_256_SECURE]"
    0 2 * * * /opt/bibliotonik/scripts/backup-db.sh >> /var/log/bibliotonik-backup.log 2>&1
+   15 2 * * * /opt/bibliotonik/scripts/backup-r2.sh >> /var/log/bibliotonik-backup.log 2>&1
    ```
 
 3. Procédure de restauration d'urgence :

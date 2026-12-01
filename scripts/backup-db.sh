@@ -8,18 +8,34 @@
 #   ./scripts/backup-db.sh
 #
 # Recommended Crontab (Runs daily at 02:00 AM UTC):
-#   0 2 * * * /path/to/bibliotonik/scripts/backup-db.sh >> /var/log/bibliotonik-backup.log 2>&1
+#   0 2 * * * /opt/bibliotonik/scripts/backup-db.sh >> /var/log/bibliotonik-backup.log 2>&1
 # ==============================================================================
 
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_DIR="$(dirname "${SCRIPT_DIR}")"
+
+# Load non-empty .env variables if not already exported in the environment
+if [ -f "${PROJECT_DIR}/.env" ]; then
+  set -a
+  # shellcheck disable=SC1091
+  source "${PROJECT_DIR}/.env"
+  set +a
+fi
+
 # Configuration
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/bibliotonik}"
 DATE=$(date +"%Y%m%d_%H%M%S")
-DB_CONTAINER="${DB_CONTAINER:-bibliotonik_postgres}"
+DB_CONTAINER="${DB_CONTAINER:-bibliotonik-postgres}"
 DB_USER="${POSTGRES_USER:-bibliotonik_user}"
 DB_NAME="${POSTGRES_DB:-bibliotonik}"
-BACKUP_KEY="${BACKUP_ENCRYPTION_KEY:-$(openssl rand -hex 32)}"
+BACKUP_KEY="${BACKUP_ENCRYPTION_KEY:-}"
+
+if [ -z "${BACKUP_KEY}" ]; then
+  echo "❌ ERREUR : BACKUP_ENCRYPTION_KEY est absent ! Définissez-le dans .env (openssl rand -hex 32) pour garantir des sauvegardes déchiffrables."
+  exit 1
+fi
 
 RAW_DUMP="${BACKUP_DIR}/dump_${DB_NAME}_${DATE}.sql.gz"
 ENCRYPTED_DUMP="${RAW_DUMP}.enc"
@@ -65,8 +81,8 @@ echo "🔍 Calcul de l'empreinte de contrôle SHA-256..."
 sha256sum "${ENCRYPTED_DUMP}" > "${CHECKSUM_FILE}"
 cat "${CHECKSUM_FILE}"
 
-# 4. Local Retention Policy (Keep last 7 daily, 4 weekly, 12 monthly)
-echo "🧹 Nettoyage des anciennes sauvegardes selon la politique de rétention..."
+# 4. Local Retention Policy (Keep last 30 days)
+echo "🧹 Nettoyage des anciennes sauvegardes locales (> 30 jours)..."
 find "${BACKUP_DIR}" -name "dump_${DB_NAME}_*.sql.gz.enc*" -type f -mtime +30 -delete
 
 echo "=========================================================="

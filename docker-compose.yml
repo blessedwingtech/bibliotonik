@@ -1,28 +1,29 @@
-version: "3.8"
-
 networks:
   bibliotonik_net:
     driver: bridge
 
 services:
-  # Internal Application Container (Next.js)
+  # Internal Application Container (Next.js standalone)
   app:
     build:
       context: .
       dockerfile: docker/app.Dockerfile
     container_name: bibliotonik-app
     restart: unless-stopped
+    mem_limit: 512m
     networks:
       - bibliotonik_net
     ports:
-      # Configurable host port to avoid collision with other websites on the VPS (default: 3020)
-      - "${HOST_APP_PORT:-3020}:3000"
+      # Bound strictly to localhost so all external traffic passes through VPS Nginx/HTTPS
+      - "127.0.0.1:${HOST_APP_PORT:-3020}:3000"
     environment:
       NODE_ENV: production
       PORT: 3000
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://biblio.bittonik.com}
       DATABASE_URL: postgresql://${POSTGRES_USER:-bibliotonik_user}:${POSTGRES_PASSWORD:-bibliotonik_secret}@postgres:5432/${POSTGRES_DB:-bibliotonik}?schema=public
       AUTH_SECRET: ${AUTH_SECRET}
-      AUTH_URL: ${AUTH_URL}
+      AUTH_URL: ${AUTH_URL:-https://biblio.bittonik.com}
+      AUTH_TRUST_HOST: "true"
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
       STORAGE_MODE: ${STORAGE_MODE:-dual}
@@ -30,8 +31,8 @@ services:
       R2_ACCOUNT_ID: ${R2_ACCOUNT_ID}
       R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID}
       R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY}
-      R2_BUCKET_NAME: ${R2_BUCKET_NAME}
-      R2_PUBLIC_URL: ${R2_PUBLIC_URL}
+      R2_BUCKET_NAME: ${R2_BUCKET_NAME:-bibliotonik-files}
+      R2_PUBLIC_URL: ${R2_PUBLIC_URL:-}
       SMTP_HOST: ${SMTP_HOST}
       SMTP_PORT: ${SMTP_PORT}
       SMTP_SECURE: ${SMTP_SECURE}
@@ -43,12 +44,24 @@ services:
       SMTP_FALLBACK_SECURE: ${SMTP_FALLBACK_SECURE}
       SMTP_FALLBACK_USER: ${SMTP_FALLBACK_USER}
       SMTP_FALLBACK_PASS: ${SMTP_FALLBACK_PASS}
+      MAX_FILE_SIZE_BYTES: ${MAX_FILE_SIZE_BYTES:-52428800}
+      MAX_WEEKLY_DEPOSITS_PER_USER: ${MAX_WEEKLY_DEPOSITS_PER_USER:-10}
+      MAX_STORAGE_QUOTA_BYTES: ${MAX_STORAGE_QUOTA_BYTES:-2147483648}
+      FIRST_DEPOSIT_APPROVED_DEFAULT: ${FIRST_DEPOSIT_APPROVED_DEFAULT:-true}
       CLAMAV_HOST: clamav
       CLAMAV_PORT: 3310
       CLAMAV_ENABLED: "true"
+      PERMANENT_ID_PREFIX: ${PERMANENT_ID_PREFIX:-btk}
       NEXT_PUBLIC_PAY_HUB_URL: ${NEXT_PUBLIC_PAY_HUB_URL:-https://pay.bittonik.com}
+      PAY_HUB_WEBHOOK_SECRET: ${PAY_HUB_WEBHOOK_SECRET}
     volumes:
       - vps_storage_data:/var/bibliotonik/storage
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
     depends_on:
       postgres:
         condition: service_healthy
@@ -62,6 +75,7 @@ services:
       dockerfile: docker/worker.Dockerfile
     container_name: bibliotonik-worker
     restart: unless-stopped
+    mem_limit: 1024m
     networks:
       - bibliotonik_net
     environment:
@@ -72,7 +86,11 @@ services:
       R2_ACCOUNT_ID: ${R2_ACCOUNT_ID}
       R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID}
       R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY}
-      R2_BUCKET_NAME: ${R2_BUCKET_NAME}
+      R2_BUCKET_NAME: ${R2_BUCKET_NAME:-bibliotonik-files}
+      R2_PUBLIC_URL: ${R2_PUBLIC_URL:-}
+      MAX_FILE_SIZE_BYTES: ${MAX_FILE_SIZE_BYTES:-52428800}
+      MAX_WEEKLY_DEPOSITS_PER_USER: ${MAX_WEEKLY_DEPOSITS_PER_USER:-10}
+      MAX_STORAGE_QUOTA_BYTES: ${MAX_STORAGE_QUOTA_BYTES:-2147483648}
       CLAMAV_HOST: clamav
       CLAMAV_PORT: 3310
       CLAMAV_ENABLED: "true"
@@ -92,6 +110,7 @@ services:
     image: postgres:16-alpine
     container_name: bibliotonik-postgres
     restart: unless-stopped
+    mem_limit: 512m
     networks:
       - bibliotonik_net
     # No "ports" bound to host; reachable internally only via bibliotonik_net as postgres:5432
@@ -113,6 +132,7 @@ services:
     image: clamav/clamav:1.4
     container_name: bibliotonik-clamav
     restart: unless-stopped
+    mem_limit: 1536m
     networks:
       - bibliotonik_net
     volumes:

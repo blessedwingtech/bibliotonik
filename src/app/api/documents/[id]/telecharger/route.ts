@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/lib/auth/config";
 import prisma from "@/lib/db";
 import { defaultStorage } from "@/lib/services/storage/storageProvider";
+import { canAccessByStatus } from "@/lib/services/storage/documentAccess";
 
 export async function GET(
   req: NextRequest,
@@ -25,6 +27,17 @@ export async function GET(
       { error: "Document introuvable." },
       { status: 404 },
     );
+  }
+
+  if (doc.status !== "PUBLISHED") {
+    const session = await auth();
+    const statusCheck = canAccessByStatus(doc.status, doc.ownerId, session as any);
+    if (!statusCheck.allowed) {
+      return NextResponse.json(
+        { error: statusCheck.reason },
+        { status: 403 },
+      );
+    }
   }
 
   // Strict server-side access enforcement (EF-12)

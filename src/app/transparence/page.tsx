@@ -12,6 +12,8 @@ import {
   Sparkles,
 } from "lucide-react";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Transparence & Statistiques publiques — BiblioTonik",
   description:
@@ -19,24 +21,28 @@ export const metadata = {
 };
 
 export default async function TransparencePage() {
-  const [
-    publishedCount,
-    files,
-    typeCounts,
-    institutionCount,
-  ] = await Promise.all([
-    prisma.document.count({ where: { status: "PUBLISHED" } }),
-    prisma.fileAsset.findMany({
-      where: { role: "MASTER" },
-      select: { sizeBytes: true, pageCount: true },
-    }),
-    prisma.document.groupBy({
-      by: ["type"],
-      where: { status: "PUBLISHED" },
-      _count: { id: true },
-    }),
-    prisma.institution.count(),
-  ]);
+  let publishedCount = 0;
+  let files: { sizeBytes: bigint; pageCount: number | null }[] = [];
+  let typeCounts: { type: string; _count: { id: number } }[] = [];
+  let institutionCount = 0;
+
+  try {
+    [publishedCount, files, typeCounts, institutionCount] = await Promise.all([
+      prisma.document.count({ where: { status: "PUBLISHED" } }),
+      prisma.fileAsset.findMany({
+        where: { role: "MASTER" },
+        select: { sizeBytes: true, pageCount: true },
+      }),
+      prisma.document.groupBy({
+        by: ["type"],
+        where: { status: "PUBLISHED" },
+        _count: { id: true },
+      }),
+      prisma.institution.count(),
+    ]);
+  } catch (err) {
+    console.warn("[TransparencePage] DB unavailable, showing fallback metrics:", err);
+  }
 
   const totalMasterBytes = files.reduce((acc, f) => acc + f.sizeBytes, BigInt(0));
   const totalMasterMb = (Number(totalMasterBytes) / (1024 * 1024)).toFixed(1);

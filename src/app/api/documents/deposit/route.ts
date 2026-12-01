@@ -3,9 +3,11 @@ import { auth } from "@/lib/auth/config";
 import prisma from "@/lib/db";
 import { defaultStorage } from "@/lib/services/storage/storageProvider";
 import {
-  checkAuthorQuotas,
-  MAX_FILE_SIZE_BYTES,
-} from "@/lib/services/quotas/quotaService";
+  isValidPdfBuffer,
+  sanitizeUploadFilename,
+} from "@/lib/services/storage/documentAccess";
+import { getPlatformSettings } from "@/lib/services/settings/platformSettings";
+import { checkAuthorQuotas } from "@/lib/services/quotas/quotaService";
 import { checkForDuplicates } from "@/lib/services/duplicate/duplicateChecker";
 import { generatePermanentIdentifier } from "@/lib/identifiers";
 import { mailService } from "@/lib/services/mail/mailService";
@@ -35,6 +37,7 @@ export async function POST(req: NextRequest) {
     }
 
     const userId = session.user.id;
+    const settings = await getPlatformSettings();
     const formData = await req.formData();
 
     // 1. Extract File
@@ -46,12 +49,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (file.size > MAX_FILE_SIZE_BYTES) {
+    if (file.size > settings.maxFileSizeBytes) {
       return NextResponse.json(
         {
-          error: `Le fichier dépasse la taille maximale autorisée de ${MAX_FILE_SIZE_BYTES / (1024 * 1024)} Mo.`,
+          error: `Le fichier dépasse la taille maximale autorisée de ${settings.maxFileSizeMb} Mo.`,
         },
-        { status: 400 },
+        { status: 413 },
       );
     }
 
@@ -65,9 +68,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Read file buffer & calculate SHA-256
+    // Read file buffer, verify PDF magic bytes & calculate SHA-256
     const fileArrayBuffer = await file.arrayBuffer();
     const fileBuffer = Buffer.from(fileArrayBuffer);
+    if (!isValidPdfBuffer(fileBuffer)) {
+      return NextResponse.json(
+        { error: "Le fichier fourni n'est pas un document PDF valide (%PDF- manquant)." },
+        { status: 400 },
+      );
+    }
     const sha256 = crypto.createHash("sha256").update(fileBuffer).digest("hex");
 
     // 2. Extract Metadata
@@ -127,7 +136,11 @@ export async function POST(req: NextRequest) {
     }
 
     // 3. Quotas validation
-    const quotaCheck = await checkAuthorQuotas(userId, fileBuffer.length);
+    const quotaCheck = await checkAuthorQuotas(
+      userId,
+      fileBuffer.length,
+      settings.maxFileSizeBytes,
+    );
     if (!quotaCheck.allowed) {
       return NextResponse.json(
         {
@@ -158,8 +171,9 @@ export async function POST(req: NextRequest) {
     const slugBase = slugify(title);
     const slug = `${slugBase.slice(0, 80)}-${permanentIdentifier}`;
 
-    // 6. Store master file intact
-    const storageKey = `masters/${permanentIdentifier}/${file.name}`;
+    // 6. Store master file intact (sanitize filename against path traversal)
+    const safeFileName = sanitizeUploadFilename(file.name);
+    const storageKey = `masters/${permanentIdentifier}/${safeFileName}`;
     await defaultStorage.putObject({
       storageKey,
       buffer: fileBuffer,
@@ -222,6 +236,23 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    // Determine publication status (direct launch mode vs first-deposit moderation EF-41)
+    const [publishedDocsCount, depositor] = await Promise.all([
+      prisma.document.count({ where: { ownerId: userId, status: "PUBLISHED" } }),
+      prisma.user.findUnique({
+        where: { id: userId },
+        select: { firstDepositApproved: true, role: true },
+      }),
+    ]);
+
+    const requiresFirstDepositReview =
+      publishedDocsCount === 0 &&
+      depositor?.role !== "ADMIN" &&
+      depositor?.role !== "MODERATOR" &&
+      (!settings.firstDepositApprovedDefault || depositor?.firstDepositApproved === false);
+
+    const targetStatus = requiresFirstDepositReview ? "PENDING_REVIEW" : "PUBLISHED";
+
     // 7. Atomic Database Creation
     const createdDoc = await prisma.$transaction(async (tx) => {
       // Create Document
@@ -243,7 +274,7 @@ export async function POST(req: NextRequest) {
           isThirdPartyDeposit,
           thirdPartyStatement,
           honorDeclarationAccepted,
-          status: "PUBLISHED", // Published directly once valid
+          status: targetStatus,
           ownerId: userId,
         },
       });
@@ -296,13 +327,17 @@ export async function POST(req: NextRequest) {
       await tx.auditLog.create({
         data: {
           actorId: userId,
-          action: "DOCUMENT_DEPOSITED_AND_PUBLISHED",
+          action:
+            targetStatus === "PENDING_REVIEW"
+              ? "DOCUMENT_DEPOSITED_PENDING_REVIEW"
+              : "DOCUMENT_DEPOSITED_AND_PUBLISHED",
           entityType: "DOCUMENT",
           entityId: doc.id,
           metadata: {
             permanentIdentifier,
             sha256,
             sizeBytes: fileBuffer.length,
+            status: targetStatus,
           },
         },
       });
@@ -332,7 +367,10 @@ export async function POST(req: NextRequest) {
         permanentIdentifier,
         slug: createdDoc.doc.slug,
         status: createdDoc.doc.status,
-        message: "Document déposé et publié avec succès.",
+        message:
+          createdDoc.doc.status === "PENDING_REVIEW"
+            ? "Document déposé et placé en attente de validation du premier dépôt."
+            : "Document déposé et publié avec succès.",
       },
       { status: 201 },
     );
