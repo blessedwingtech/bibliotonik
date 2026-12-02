@@ -10,7 +10,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     tesseract-ocr-fra \
     tesseract-ocr-eng \
     qpdf \
-    clamav-client \
     curl \
     ca-certificates \
     && rm -rf /var/lib/apt/lists/*
