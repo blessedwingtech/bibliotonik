@@ -150,6 +150,7 @@ export default async function AdminOverviewPage() {
         initialFirstDepositApprovedDefault={
           settings.firstDepositApprovedDefault
         }
+        initialShowSeedData={settings.showSeedData}
         pendingDocs={pendingReviewDocs.map((d) => ({
           id: d.id,
           permanentIdentifier: d.permanentIdentifier,

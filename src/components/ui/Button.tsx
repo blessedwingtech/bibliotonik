@@ -23,9 +23,9 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         disabled={disabled}
         className={clsx(
-          "inline-flex items-center justify-center font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700 disabled:opacity-50 disabled:pointer-events-none rounded",
+          "inline-flex items-center justify-center font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700 disabled:opacity-50 disabled:pointer-events-none rounded-lg",
           {
-            "bg-brand-900 text-white hover:bg-brand-800 active:bg-brand-950 shadow-sm":
+            "bg-brand-900 text-white hover:bg-brand-800 active:bg-brand-950 shadow-sm border-l-[3px] border-l-coral-500":
               variant === "primary",
             "bg-paper-100 text-slate-800 hover:bg-paper-200 border border-paper-300":
               variant === "secondary",

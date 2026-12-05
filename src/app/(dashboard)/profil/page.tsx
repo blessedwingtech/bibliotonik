@@ -1,15 +1,44 @@
 "use client";
 
 import React, { useState } from "react";
-import { Download, Trash2, ShieldAlert, CheckCircle, User } from "lucide-react";
+import { Download, Trash2, ShieldAlert, CheckCircle, KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
 export default function ProfilePage() {
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [passwordConfirm, setPasswordConfirm] = useState("");
   const [deleting, setDeleting] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [updatingPassword, setUpdatingPassword] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const handlePasswordChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setUpdatingPassword(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const res = await fetch("/api/user/password", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Impossible de modifier le mot de passe.");
+      } else {
+        setMessage(data.message || "Mot de passe mis à jour.");
+        setCurrentPassword("");
+        setNewPassword("");
+      }
+    } catch {
+      setError("Erreur réseau lors de la mise à jour du mot de passe.");
+    } finally {
+      setUpdatingPassword(false);
+    }
+  };
 
   const handleExportData = () => {
     window.location.href = "/api/user/export";
@@ -66,6 +95,61 @@ export default function ProfilePage() {
           <span>{error}</span>
         </div>
       )}
+
+      {/* Security: Change Password */}
+      <form
+        onSubmit={handlePasswordChange}
+        className="bg-white border border-slate-200 border-l-[3px] border-l-coral-500 rounded p-6 space-y-4"
+      >
+        <div className="flex items-center gap-2">
+          <KeyRound className="w-4 h-4 text-coral-600" />
+          <h3 className="font-serif font-bold text-base text-slate-900">
+            Sécurité &amp; Mot de passe
+          </h3>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label
+              htmlFor="currentPassword"
+              className="block text-xs font-medium text-slate-700 mb-1"
+            >
+              Mot de passe actuel
+            </label>
+            <input
+              id="currentPassword"
+              type="password"
+              required
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              className="w-full px-3 py-2 text-xs border border-slate-300 rounded focus:outline-none focus:ring-2 focus:ring-brand-700"
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="newPassword"
+              className="block text-xs font-medium text-slate-700 mb-1"
+            >
+              Nouveau mot de passe (8+ car., 1 majuscule, 1 chiffre)
+            </label>
+            <input
+              id="newPassword"
+              type="password"
+              required
+              minLength={8}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              className="w-full px-3 py-2 text-xs border border-slate-300 rounded focus:outline-none focus:ring-2 focus:ring-brand-700"
+            />
+          </div>
+        </div>
+        <div>
+          <Button type="submit" disabled={updatingPassword} size="sm">
+            {updatingPassword
+              ? "Mise à jour..."
+              : "Mettre à jour le mot de passe"}
+          </Button>
+        </div>
+      </form>
 
       {/* GDPR Data Export Box (EF-04) */}
       <div className="bg-white border border-slate-200 rounded p-6 space-y-3">

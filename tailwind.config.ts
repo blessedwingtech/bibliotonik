@@ -30,6 +30,15 @@ const config: Config = {
           400: "#c4baa6",
           500: "#a99c85",
         },
+        coral: {
+          50: "#fdf3f0",
+          100: "#fbe4de",
+          200: "#f7c9bd",
+          400: "#ea7d67",
+          500: "#e0634b",
+          600: "#d14e36",
+          700: "#b33d28",
+        },
       },
       fontFamily: {
         serif: ["Merriweather", "Georgia", "Cambria", "Times New Roman", "serif"],

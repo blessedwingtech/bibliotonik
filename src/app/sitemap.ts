@@ -1,5 +1,6 @@
 import { MetadataRoute } from "next";
 import prisma from "@/lib/db";
+import { getPlatformSettings } from "@/lib/services/settings/platformSettings";
 
 export const dynamic = "force-dynamic";
 
@@ -82,9 +83,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   try {
+    const settings = await getPlatformSettings();
     const documents = await prisma.document.findMany({
       where: {
         status: "PUBLISHED",
+        ...(settings.showSeedData ? {} : { isSeed: false }),
       },
       select: {
         slug: true,

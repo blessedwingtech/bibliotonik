@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { ShieldCheck, Heart, ExternalLink, Globe } from "lucide-react";
+import { BiblioLogo } from "@/components/ui/BiblioLogo";
 
 export const Footer: React.FC = () => {
   return (
@@ -9,7 +10,8 @@ export const Footer: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           {/* Col 1: Mission */}
           <div className="md:col-span-1 space-y-3">
-            <div className="flex items-center gap-2 text-white">
+            <div className="flex items-center gap-2.5 text-white">
+              <BiblioLogo size="sm" />
               <span className="font-serif font-bold text-lg tracking-tight">
                 BiblioTonik
               </span>

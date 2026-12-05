@@ -17,18 +17,21 @@ interface PendingDocItem {
 interface AdminDashboardControlsProps {
   initialMaxFileSizeMb: number;
   initialFirstDepositApprovedDefault: boolean;
+  initialShowSeedData: boolean;
   pendingDocs: PendingDocItem[];
 }
 
 export function AdminDashboardControls({
   initialMaxFileSizeMb,
   initialFirstDepositApprovedDefault,
+  initialShowSeedData,
   pendingDocs: initialPendingDocs,
 }: AdminDashboardControlsProps) {
   const router = useRouter();
   const [maxFileSizeMb, setMaxFileSizeMb] = useState(initialMaxFileSizeMb);
   const [firstDepositApprovedDefault, setFirstDepositApprovedDefault] =
     useState(initialFirstDepositApprovedDefault);
+  const [showSeedData, setShowSeedData] = useState(initialShowSeedData);
   const [savingSettings, setSavingSettings] = useState(false);
   const [settingsMessage, setSettingsMessage] = useState<string | null>(null);
   const [settingsError, setSettingsError] = useState<string | null>(null);
@@ -48,6 +51,7 @@ export function AdminDashboardControls({
         body: JSON.stringify({
           maxFileSizeMb: Number(maxFileSizeMb),
           firstDepositApprovedDefault,
+          showSeedData,
         }),
       });
       const data = await res.json();
@@ -149,6 +153,29 @@ export function AdminDashboardControls({
                   Activé au lancement. Décochez pour placer automatiquement le
                   premier dépôt d&apos;un nouvel auteur en file d&apos;examen
                   (EF-41).
+                </span>
+              </div>
+            </label>
+          </div>
+
+          <div className="md:col-span-2 pt-2 border-t border-slate-100">
+            <label className="flex items-start gap-3 cursor-pointer">
+              <input
+                id="showSeedData"
+                type="checkbox"
+                checked={showSeedData}
+                onChange={(e) => setShowSeedData(e.target.checked)}
+                className="mt-1 h-4 w-4 text-primary-700 focus:ring-primary-600 border-slate-300 rounded"
+              />
+              <div>
+                <span className="block text-sm font-medium text-slate-800">
+                  Afficher les données de démonstration (seed) sur le site public
+                </span>
+                <span className="block text-xs text-slate-500 mt-0.5">
+                  Décochez dès que vos premiers vrais dépôts sont en ligne pour
+                  masquer les 15 notices fictives de démonstration sur
+                  l&apos;accueil, l&apos;explorateur, la recherche, la transparence
+                  et le sitemap.
                 </span>
               </div>
             </label>

@@ -21,7 +21,8 @@ export default function HomePage() {
     <div className="space-y-16 py-8 sm:py-12">
       {/* Hero Section */}
       <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 border border-brand-200 text-brand-900 text-xs font-medium">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-coral-50 border border-coral-200/80 text-coral-700 text-xs font-medium">
+          <span className="w-1.5 h-1.5 rounded-full bg-coral-500" />
           <span>Dépôt institutionnel et patrimonial ouvert</span>
         </div>
 
@@ -51,7 +52,7 @@ export default function HomePage() {
             />
             <button
               type="submit"
-              className="absolute right-2 px-4 py-2 sm:py-2.5 bg-brand-900 hover:bg-brand-800 text-white font-medium text-xs sm:text-sm rounded transition-colors"
+              className="absolute right-2 px-4 py-2 sm:py-2.5 bg-brand-900 hover:bg-brand-800 text-white font-medium text-xs sm:text-sm rounded-lg transition-colors"
             >
               {t("common.search")}
             </button>
@@ -85,9 +86,9 @@ export default function HomePage() {
         <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
           <Link
             href="/depot"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded bg-brand-900 hover:bg-brand-800 text-white font-medium text-sm shadow-xs transition-colors"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-brand-900 hover:bg-brand-800 border-l-[3px] border-l-coral-500 text-white font-medium text-sm shadow-sm transition-colors"
           >
-            <PlusCircle className="w-4 h-4" />
+            <PlusCircle className="w-4 h-4 text-coral-400" />
             <span>{t("home.ctaDeposit")}</span>
           </Link>
           <Link

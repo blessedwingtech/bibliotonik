@@ -1,5 +1,6 @@
 import React from "react";
 import prisma from "@/lib/db";
+import { getPlatformSettings } from "@/lib/services/settings/platformSettings";
 import { Badge } from "@/components/ui/Badge";
 import {
   ShieldCheck,
@@ -27,15 +28,20 @@ export default async function TransparencePage() {
   let institutionCount = 0;
 
   try {
+    const settings = await getPlatformSettings();
+    const docSeedFilter = settings.showSeedData ? {} : { isSeed: false };
     [publishedCount, files, typeCounts, institutionCount] = await Promise.all([
-      prisma.document.count({ where: { status: "PUBLISHED" } }),
+      prisma.document.count({ where: { status: "PUBLISHED", ...docSeedFilter } }),
       prisma.fileAsset.findMany({
-        where: { role: "MASTER" },
+        where: {
+          role: "MASTER",
+          ...(settings.showSeedData ? {} : { version: { document: { isSeed: false } } }),
+        },
         select: { sizeBytes: true, pageCount: true },
       }),
       prisma.document.groupBy({
         by: ["type"],
-        where: { status: "PUBLISHED" },
+        where: { status: "PUBLISHED", ...docSeedFilter },
         _count: { id: true },
       }),
       prisma.institution.count(),

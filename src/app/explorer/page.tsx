@@ -1,15 +1,22 @@
 import React from "react";
 import Link from "next/link";
 import prisma from "@/lib/db";
+import { getPlatformSettings } from "@/lib/services/settings/platformSettings";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { BookOpen, ArrowRight } from "lucide-react";
 
+export const dynamic = "force-dynamic";
+
 export default async function ExplorePage() {
   let documents: any[] = [];
   try {
+    const settings = await getPlatformSettings();
     documents = await prisma.document.findMany({
-      where: { status: "PUBLISHED" },
+      where: {
+        status: "PUBLISHED",
+        ...(settings.showSeedData ? {} : { isSeed: false }),
+      },
       orderBy: { createdAt: "desc" },
       take: 24,
       include: {

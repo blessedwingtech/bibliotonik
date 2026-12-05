@@ -1,4 +1,5 @@
 import prisma from "@/lib/db";
+import { getPlatformSettings } from "@/lib/services/settings/platformSettings";
 import { DocumentType, AccessLevel, LicenseCode } from "@prisma/client";
 
 export interface SearchFilters {
@@ -54,8 +55,10 @@ export class PostgreSqlSearchService implements ISearchService {
     const limit = Math.min(50, Math.max(1, filters.limit || 12));
     const skip = (page - 1) * limit;
 
+    const settings = await getPlatformSettings();
     const where: any = {
       status: "PUBLISHED",
+      ...(settings.showSeedData ? {} : { isSeed: false }),
     };
 
     if (filters.type) {

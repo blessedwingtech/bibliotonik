@@ -32,7 +32,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="fr" className="h-full">
-      <body className="flex flex-col min-h-screen bg-[#FDFDFC] text-slate-900 font-sans antialiased">
+      <body className="flex flex-col min-h-screen bg-[#FAF8F5] text-slate-900 font-sans antialiased">
         <AuthProvider>
           <ToastProvider>
             <Header />

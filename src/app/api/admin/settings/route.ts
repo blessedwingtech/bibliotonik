@@ -17,6 +17,7 @@ const settingsSchema = z.object({
     .max(MAX_ALLOWED_FILE_SIZE_MB)
     .optional(),
   firstDepositApprovedDefault: z.boolean().optional(),
+  showSeedData: z.boolean().optional(),
 });
 
 export async function GET() {
@@ -62,6 +63,7 @@ export async function PATCH(req: NextRequest) {
         metadata: {
           maxFileSizeMb: updated.maxFileSizeMb,
           firstDepositApprovedDefault: updated.firstDepositApprovedDefault,
+          showSeedData: updated.showSeedData,
         },
       },
     })

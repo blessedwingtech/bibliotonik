@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { UserPlus, AlertCircle, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { BiblioLogo } from "@/components/ui/BiblioLogo";
 
 function RegisterForm() {
   const router = useRouter();
@@ -65,11 +66,9 @@ function RegisterForm() {
 
   return (
     <div className="min-h-[80vh] flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-lg space-y-6 bg-white p-8 border border-slate-200 rounded shadow-xs">
-        <div className="text-center space-y-2">
-          <div className="w-10 h-10 rounded bg-brand-900 text-white font-serif text-xl font-bold flex items-center justify-center mx-auto">
-            B
-          </div>
+      <div className="w-full max-w-lg space-y-6 bg-white p-8 border border-paper-200 border-t-[3px] border-t-coral-500 rounded-xl shadow-sm">
+        <div className="text-center space-y-2.5">
+          <BiblioLogo size="lg" className="mx-auto" />
           <h1 className="text-2xl font-serif font-bold text-slate-900">
             Inscription Auteur
           </h1>

@@ -495,7 +495,7 @@ async function main() {
     // Upsert Document
     const document = await prisma.document.upsert({
       where: { slug: docData.slug },
-      update: {},
+      update: { isSeed: true },
       create: {
         slug: docData.slug,
         permanentIdentifier: permId,
@@ -507,6 +507,7 @@ async function main() {
         accessLevel: docData.accessLevel,
         license: docData.license,
         status: "PUBLISHED",
+        isSeed: true,
         institutionId: docData.institutionId,
         institutionName: docData.institutionName,
         defenseInstitution: docData.defenseInstitution,

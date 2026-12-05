@@ -165,6 +165,7 @@ model Document {
   embargoEndDate          DateTime?
   previewPageCount        Int?            @default(5)
   openForExternalReview   Boolean         @default(false)
+  isSeed                  Boolean         @default(false)
   status                  DocumentStatus  @default(DRAFT)
   withdrawnReason         String?         @db.Text
 

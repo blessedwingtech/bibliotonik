@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { auth } from "@/lib/auth/config";
 import prisma from "@/lib/db";
 import { canAccessByStatus } from "@/lib/services/storage/documentAccess";
+import { getPlatformSettings } from "@/lib/services/settings/platformSettings";
 import { Badge } from "@/components/ui/Badge";
 import { getLicenseDetails } from "@/lib/licenses";
 import { DocumentCitationsBox } from "@/components/citation/DocumentCitationsBox";
@@ -103,6 +104,17 @@ export default async function DocumentNoticePage({ params }: DocumentPageProps) 
 
   if (!doc) {
     notFound();
+  }
+
+  if (doc.isSeed) {
+    const settings = await getPlatformSettings();
+    if (!settings.showSeedData) {
+      const session = await auth();
+      const role = (session?.user as { role?: string } | undefined)?.role;
+      if (role !== "ADMIN" && role !== "MODERATOR") {
+        notFound();
+      }
+    }
   }
 
   if (doc.status !== "PUBLISHED" && doc.status !== "WITHDRAWN") {
