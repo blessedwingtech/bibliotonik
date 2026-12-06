@@ -82,10 +82,31 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
   },
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, account }) {
       if (user) {
-        token.id = user.id;
-        token.role = (user as any).role || "AUTHOR";
+        if (account?.provider === "google" && user.email) {
+          const email = user.email.toLowerCase();
+          const dbUser = await prisma.user.upsert({
+            where: { email },
+            update: {
+              name: user.name || email.split("@")[0],
+              avatarUrl: user.image || undefined,
+              emailVerified: new Date(),
+            },
+            create: {
+              email,
+              name: user.name || email.split("@")[0],
+              avatarUrl: user.image || null,
+              emailVerified: new Date(),
+              role: "AUTHOR",
+            },
+          });
+          token.id = dbUser.id;
+          token.role = dbUser.role;
+        } else {
+          token.id = user.id;
+          token.role = (user as any).role || "AUTHOR";
+        }
       }
       return token;
     },

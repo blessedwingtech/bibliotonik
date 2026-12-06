@@ -245,6 +245,16 @@ export async function POST(req: NextRequest) {
       }),
     ]);
 
+    if (!depositor) {
+      return NextResponse.json(
+        {
+          error:
+            "Session expirée ou compte utilisateur introuvable. Veuillez vous déconnecter puis vous reconnecter.",
+        },
+        { status: 401 },
+      );
+    }
+
     const requiresFirstDepositReview =
       publishedDocsCount === 0 &&
       depositor?.role !== "ADMIN" &&
