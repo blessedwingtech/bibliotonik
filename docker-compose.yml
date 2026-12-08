@@ -11,6 +11,10 @@ services:
     container_name: bibliotonik-app
     restart: unless-stopped
     mem_limit: 512m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     networks:
       - bibliotonik_net
     ports:

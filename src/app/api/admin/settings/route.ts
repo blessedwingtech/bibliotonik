@@ -53,6 +53,21 @@ export async function PATCH(req: NextRequest) {
 
   const updated = await updatePlatformSettings(parsed.data);
 
+  // Ensure legacy seeded documents (dummy-sha256-*) are tagged isSeed=true
+  if (parsed.data.showSeedData === false) {
+    await prisma.document
+      .updateMany({
+        where: {
+          isSeed: false,
+          versions: {
+            some: { files: { some: { sha256: { startsWith: "dummy-sha256-" } } } },
+          },
+        },
+        data: { isSeed: true },
+      })
+      .catch(() => {});
+  }
+
   await prisma.auditLog
     .create({
       data: {
