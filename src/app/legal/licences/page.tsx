@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, Scale, CheckCircle, ExternalLink } from "lucide-react";
 
 export const metadata = {
-  title: "Guide des Licences ouvertes — BiblioTonik",
+  title: "Guide des Licences ouvertes",
   description:
     "Comprendre les licences Creative Commons et le droit d'auteur appliqués aux travaux académiques.",
 };

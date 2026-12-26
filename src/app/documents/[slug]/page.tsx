@@ -12,6 +12,7 @@ import { DocumentCitationsBox } from "@/components/citation/DocumentCitationsBox
 import {
   buildAcademicMetaTags,
   buildSchemaOrgJsonLd,
+  buildDocumentBreadcrumbJsonLd,
 } from "@/lib/metadata/academicMetadata";
 import {
   BookOpen,
@@ -76,6 +77,17 @@ export async function generateMetadata({
     description: doc.abstract.slice(0, 200),
     alternates: {
       canonical: canonicalUrl,
+    },
+    openGraph: {
+      type: "article",
+      title: doc.title,
+      description: doc.abstract.slice(0, 200),
+      url: canonicalUrl,
+    },
+    twitter: {
+      card: "summary",
+      title: doc.title,
+      description: doc.abstract.slice(0, 200),
     },
     other: otherRecord,
   };
@@ -169,6 +181,10 @@ export default async function DocumentNoticePage({ params }: DocumentPageProps) 
     contributors: doc.contributors,
     createdAt: doc.createdAt,
   });
+  const breadcrumbJsonLd = buildDocumentBreadcrumbJsonLd(
+    doc.title,
+    doc.permanentIdentifier,
+  );
 
   return (
     <>
@@ -176,6 +192,10 @@ export default async function DocumentNoticePage({ params }: DocumentPageProps) 
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">

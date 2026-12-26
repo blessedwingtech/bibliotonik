@@ -100,10 +100,16 @@ export function buildSchemaOrgJsonLd(input: AcademicMetadataInput) {
       name: c.name,
       ...(c.orcid ? { "@id": `https://orcid.org/${c.orcid}` } : {}),
     })),
-    publisher: {
-      "@type": "Organization",
-      name: input.institutionName || "BiblioTonik",
-      url: appUrl,
+    publisher: input.institutionName
+      ? {
+          "@type": "Organization",
+          name: input.institutionName,
+        }
+      : {
+          "@id": `${appUrl}/#organization`,
+        },
+    isPartOf: {
+      "@id": `${appUrl}/#website`,
     },
   };
 
@@ -116,4 +122,36 @@ export function buildSchemaOrgJsonLd(input: AcademicMetadataInput) {
   }
 
   return jsonLd;
+}
+
+export function buildDocumentBreadcrumbJsonLd(
+  title: string,
+  permanentIdentifier: string,
+) {
+  const appUrl =
+    process.env.NEXT_PUBLIC_APP_URL || "https://biblio.bittonik.com";
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "Accueil",
+        item: appUrl,
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Explorer",
+        item: `${appUrl}/explorer`,
+      },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: title,
+        item: `${appUrl}/documents/${permanentIdentifier}`,
+      },
+    ],
+  };
 }

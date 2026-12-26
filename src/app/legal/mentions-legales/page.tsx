@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, Building2, Server, Mail, ShieldAlert } from "lucide-react";
 
 export const metadata = {
-  title: "Mentions Légales — BiblioTonik",
+  title: "Mentions Légales",
   description: "Informations éditoriales, hébergement et coordonnées légales de BiblioTonik.",
 };
 

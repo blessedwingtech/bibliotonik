@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 
 export const metadata = {
-  title: "Soutenir BiblioTonik — Don et préservation du patrimoine intellectuel",
+  title: "Soutenir le dépôt et la préservation du savoir",
   description:
     "Contribuez à la pérennité de l'archive ouverte académique haïtienne et caribéenne.",
 };

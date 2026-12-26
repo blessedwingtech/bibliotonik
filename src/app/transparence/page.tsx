@@ -16,7 +16,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Transparence & Statistiques publiques — BiblioTonik",
+  title: "Transparence & Statistiques publiques",
   description:
     "Données ouvertes, métriques de préservation et engagements éthiques de la plateforme.",
 };

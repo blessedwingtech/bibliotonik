@@ -62,6 +62,14 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <Link
+                  href="/faq"
+                  className="hover:text-white transition-colors"
+                >
+                  Foire aux questions (FAQ)
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/api/oai?verb=Identify"
                   className="hover:text-white transition-colors flex items-center gap-1"
                 >

@@ -3,6 +3,15 @@ import Link from "next/link";
 import { BookOpen, ArrowRight, GraduationCap } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 
+export const metadata = {
+  title: "Disciplines académiques",
+  description:
+    "Explorez les publications scientifiques, thèses et archives classées par domaine disciplinaire sur BiblioTonik.",
+  alternates: {
+    canonical: "/disciplines",
+  },
+};
+
 const DISCIPLINES = [
   {
     name: "Droit & Sciences Juridiques",

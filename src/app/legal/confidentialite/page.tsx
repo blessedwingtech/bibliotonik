@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, ShieldCheck, Lock, CheckCircle } from "lucide-react";
 
 export const metadata = {
-  title: "Politique de confidentialité (RGPD) — BiblioTonik",
+  title: "Politique de confidentialité (RGPD)",
   description:
     "Engagements de protection des données personnelles et droits des utilisateurs.",
 };

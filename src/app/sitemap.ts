@@ -39,6 +39,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     },
     {
+      url: `${baseUrl}/numerisation`,
+      lastModified: new Date(),
+      changeFrequency: "monthly",
+      priority: 0.7,
+    },
+    {
+      url: `${baseUrl}/faq`,
+      lastModified: new Date(),
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
+    {
       url: `${baseUrl}/soutenir`,
       lastModified: new Date(),
       changeFrequency: "monthly",
@@ -98,7 +110,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
 
     const docRoutes: MetadataRoute.Sitemap = documents.map((doc) => ({
-      url: `${baseUrl}/documents/${doc.slug || doc.permanentIdentifier}`,
+      url: `${baseUrl}/documents/${doc.permanentIdentifier}`,
       lastModified: doc.updatedAt,
       changeFrequency: "monthly",
       priority: 0.8,

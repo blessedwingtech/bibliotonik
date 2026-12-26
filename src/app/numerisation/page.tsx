@@ -2,7 +2,7 @@ import React from "react";
 import { ScannerClient } from "./ScannerClient";
 
 export const metadata = {
-  title: "Numérisation par smartphone — BiblioTonik",
+  title: "Numérisation par smartphone",
   description:
     "Numérisez facilement vos travaux de recherche, thèses et mémoires depuis votre smartphone.",
 };

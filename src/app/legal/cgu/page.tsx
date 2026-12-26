@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, AlertTriangle, ShieldAlert } from "lucide-react";
 
 export const metadata = {
-  title: "Conditions Générales d'Utilisation (CGU) — BiblioTonik",
+  title: "Conditions Générales d'Utilisation (CGU)",
   description:
     "Règles et conditions d'accès, de dépôt et de consultation sur BiblioTonik.",
 };

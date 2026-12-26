@@ -3,7 +3,7 @@ import Link from "next/link";
 import { BookOpen, ShieldCheck, Scale, Globe, ArrowLeft } from "lucide-react";
 
 export const metadata = {
-  title: "Charte éthique et scientifique — BiblioTonik",
+  title: "Charte éthique et scientifique",
   description:
     "Principes directeurs pour la conservation ouverte et souveraine du patrimoine intellectuel haïtien.",
 };

@@ -8,6 +8,15 @@ import { BookOpen, ArrowRight } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = {
+  title: "Explorer le fonds documentaire",
+  description:
+    "Découvrez les thèses, mémoires, livres, rapports et archives historiques déposés en accès libre sur BiblioTonik.",
+  alternates: {
+    canonical: "/explorer",
+  },
+};
+
 export default async function ExplorePage() {
   let documents: any[] = [];
   try {

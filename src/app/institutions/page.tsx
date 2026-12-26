@@ -3,7 +3,7 @@ import prisma from "@/lib/db";
 import { InstitutionsClient, InstitutionItem } from "./InstitutionsClient";
 
 export const metadata = {
-  title: "Institutions d'enseignement et de recherche — BiblioTonik",
+  title: "Institutions d'enseignement et de recherche",
   description:
     "Parcourez la production académique, les mémoires et thèses classés par université, faculté ou centre de recherche.",
 };
