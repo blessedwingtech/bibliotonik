@@ -103,7 +103,7 @@ export const LICENSES_REGISTRY: Record<LicenseCode, LicenseMetadata> = {
   ALL_RIGHTS_RESERVED: {
     code: "ALL_RIGHTS_RESERVED",
     name: "Tous droits réservés (Diffusion sur BiblioTonik autorisée)",
-    url: "https://bibliotonik.org/legal/licences#tous-droits-reserves",
+    url: `${process.env.NEXT_PUBLIC_APP_URL || "https://biblio.bittonik.com"}/legal/licences#tous-droits-reserves`,
     description:
       "L'auteur conserve l'ensemble de ses droits d'auteur et autorise la consultation sur BiblioTonik.",
     isCommercialAllowed: false,

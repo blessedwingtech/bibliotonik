@@ -112,10 +112,10 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <Link
-                  href="/legal/retrait"
+                  href="/signaler"
                   className="hover:text-white transition-colors"
                 >
-                  Procédure de signalement (Notice & Takedown)
+                  Procédure de signalement (Notice &amp; Takedown)
                 </Link>
               </li>
             </ul>
