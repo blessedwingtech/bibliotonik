@@ -34,7 +34,7 @@ echo "2/6 🏗️  Construction et redémarrage des conteneurs..."
 docker compose up -d --build
 
 echo "3/6 🔐 Vérification des permissions du volume relais..."
-docker compose exec -T -u root app chown -R nextjs:nodejs /var/bibliotonik/storage
+docker compose exec -T worker chown -R 1001:1001 /var/bibliotonik/storage
 
 echo "4/6 🗄️  Synchronisation du schéma Prisma..."
 docker compose exec -T worker npx prisma db push
